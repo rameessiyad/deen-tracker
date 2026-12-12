@@ -1,0 +1,12 @@
+node_modules/
+.env
+.env.*
+!.env.example
+dist/
+**/src/generated/
+.expo/
+*.log
+coverage/
+
+.claude/
+**/.claude/
