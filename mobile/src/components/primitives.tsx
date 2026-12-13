@@ -1,9 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
 import type { ComponentProps, ReactNode } from "react";
 import { Text, View, type TextProps, type ViewProps, type ViewStyle } from "react-native";
-import Animated, { FadeInDown } from "react-native-reanimated";
-import { useI18n, useTheme } from "@/hooks";
-import { radius, shadows, spacing, typography, type Palette, type TypographyVariant } from "@/theme";
+import Animated, { FadeIn } from "react-native-reanimated";
+import { useI18n, useMotion, useTheme } from "@/hooks";
+import { motion, radius, spacing, typography, type Palette, type TypographyVariant } from "@/theme";
 
 export type IconName = ComponentProps<typeof Ionicons>["name"];
 
@@ -47,14 +47,50 @@ export function AppText({ variant = "body", color = "text", center, ltr, style, 
   );
 }
 
-export function Card({ style, children, ...rest }: ViewProps & { children: ReactNode }) {
-  const { colors } = useTheme();
+type CardVariant = "default" | "raised" | "tinted" | "flat";
+
+/**
+ * Surface hierarchy: background < default < raised. In light mode depth comes from a soft shadow, in dark mode from
+ * lighter layers and a visible hairline border. `tinted` is the emerald-soft highlight card, `flat` has no shadow.
+ */
+export function Card({ style, children, variant = "default", ...rest }: ViewProps & { children: ReactNode; variant?: CardVariant }) {
+  const { colors, shadows, isDark } = useTheme();
+  const bg = variant === "raised" ? colors.surfaceRaised : variant === "tinted" ? colors.primarySoft : colors.surface;
+  const border = variant === "tinted" ? (isDark ? colors.primary + "55" : colors.primary + "33") : colors.border;
   return (
     <View
       {...rest}
-      style={[{ backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.lg }, shadows.card, style]}
+      style={[
+        { backgroundColor: bg, borderRadius: radius.lg, borderWidth: 1, borderColor: border, padding: spacing.lg },
+        variant === "raised" ? shadows.raised : variant === "flat" || variant === "tinted" ? null : shadows.card,
+        style,
+      ]}
     >
       {children}
+    </View>
+  );
+}
+
+/** Rounded icon container used for module and row icons. */
+export function IconTile({ name, size = 40, tone = "primary", filled }: { name: IconName; size?: number; tone?: "primary" | "gold" | "danger" | "muted"; filled?: boolean }) {
+  const { colors } = useTheme();
+  const fg = tone === "gold" ? colors.gold : tone === "danger" ? colors.danger : tone === "muted" ? colors.textMuted : colors.primary;
+  const bg = tone === "gold" ? colors.goldSoft : tone === "danger" ? colors.dangerSoft : tone === "muted" ? colors.surfaceAlt : colors.primarySoft;
+  return (
+    <View style={{ width: size, height: size, borderRadius: size * 0.34, backgroundColor: filled ? fg : bg, alignItems: "center", justifyContent: "center" }}>
+      <Ionicons name={name} size={size * 0.5} color={filled ? colors.onPrimary : fg} />
+    </View>
+  );
+}
+
+/** Small status label (completed / missed / pending). */
+export function Pill({ label, tone = "muted" }: { label: string; tone?: "primary" | "danger" | "gold" | "muted" }) {
+  const { colors } = useTheme();
+  const fg = tone === "primary" ? colors.primary : tone === "danger" ? colors.danger : tone === "gold" ? colors.gold : colors.textMuted;
+  const bg = tone === "primary" ? colors.primarySoft : tone === "danger" ? colors.dangerSoft : tone === "gold" ? colors.goldSoft : colors.surfaceAlt;
+  return (
+    <View style={{ backgroundColor: bg, borderRadius: radius.pill, paddingHorizontal: spacing.sm + 2, paddingVertical: 3 }}>
+      <Text style={{ color: fg, fontSize: 12, lineHeight: 16, fontWeight: "600" }}>{label}</Text>
     </View>
   );
 }
@@ -64,10 +100,11 @@ export function Divider() {
   return <View style={{ height: 1, backgroundColor: colors.border }} />;
 }
 
-/** Subtle staggered entrance. */
+/** Entrance: a short fade only (no movement, scale or spring). Skipped when the OS asks for reduced motion. */
 export function Reveal({ delay = 0, style, children }: { delay?: number; style?: ViewStyle; children: ReactNode }) {
+  const { reduced } = useMotion();
   return (
-    <Animated.View entering={FadeInDown.delay(delay).duration(380)} style={style}>
+    <Animated.View entering={reduced ? undefined : FadeIn.delay(Math.min(delay, 120)).duration(motion.base)} style={style}>
       {children}
     </Animated.View>
   );

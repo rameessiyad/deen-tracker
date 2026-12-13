@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { View } from "react-native";
-import { AppText, Banner, Button, Card, Chip, Divider, EmptyState, LoadingState, Screen } from "@/components";
+import { AppText, Banner, Button, Card, Divider, EmptyState, LoadingState, Screen, Segmented } from "@/components";
 import { useI18n, usePaged } from "@/hooks";
 import { dhikrApi } from "@/services/endpoints";
 import { spacing } from "@/theme";
@@ -79,10 +79,7 @@ export default function DhikrHistory() {
   return (
     <Screen back title={t("dhikr.historyTitle")}>
       <View style={{ gap: spacing.lg, paddingTop: spacing.sm }}>
-        <View style={{ flexDirection: "row", gap: spacing.sm }}>
-          <Chip label={t("dhikr.tabDaily")} selected={tab === "daily"} onPress={() => setTab("daily")} />
-          <Chip label={t("dhikr.tabSessions")} selected={tab === "sessions"} onPress={() => setTab("sessions")} />
-        </View>
+        <Segmented value={tab} onChange={setTab} options={[{ key: "daily", label: t("dhikr.tabDaily"), icon: "calendar-outline" }, { key: "sessions", label: t("dhikr.tabSessions"), icon: "time-outline" }]} />
         {tab === "daily" ? <Daily /> : <Sessions />}
       </View>
     </Screen>

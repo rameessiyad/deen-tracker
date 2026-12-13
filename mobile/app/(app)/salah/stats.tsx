@@ -7,19 +7,53 @@ import type { SalahDayCount, SalahStats } from "@/types/tracker";
 import { formatDateKey } from "@/utils/date";
 import { formatNumber } from "@/utils/format";
 
-function Bars({ days }: { days: SalahDayCount[] }) {
+function Bars({ days, today }: { days: SalahDayCount[]; today: string }) {
   const { colors } = useTheme();
   const { locale } = useI18n();
   return (
-    <View style={{ flexDirection: "row", alignItems: "flex-end", gap: spacing.sm, height: 96 }}>
-      {days.map((d) => (
-        <View key={d.date} style={{ flex: 1, alignItems: "center", gap: spacing.xs }}>
-          <View style={{ flex: 1, width: "100%", justifyContent: "flex-end", borderRadius: radius.sm, backgroundColor: colors.surfaceAlt, overflow: "hidden" }}>
-            <View style={{ height: `${(d.completed / 5) * 100}%`, backgroundColor: colors.primary }} />
+    <View style={{ flexDirection: "row", alignItems: "flex-end", gap: spacing.sm, height: 120 }}>
+      {days.map((d) => {
+        const isToday = d.date === today;
+        return (
+          <View key={d.date} style={{ flex: 1, alignItems: "center", gap: 4, height: "100%" }}>
+            <AppText variant="caption" color={d.completed > 0 ? "primary" : "textMuted"}>
+              {formatNumber(d.completed, locale)}
+            </AppText>
+            <View style={{ flex: 1, width: "100%", justifyContent: "flex-end", borderRadius: radius.sm, backgroundColor: colors.track, overflow: "hidden" }}>
+              <View style={{ height: `${(d.completed / 5) * 100}%`, backgroundColor: isToday ? colors.gold : colors.primary, borderRadius: radius.sm }} />
+            </View>
+            <AppText variant="caption" color={isToday ? "primary" : "textMuted"} numberOfLines={1}>
+              {formatDateKey(d.date, locale, "weekday")}
+            </AppText>
           </View>
-          <AppText variant="caption" color="textMuted" numberOfLines={1}>
-            {formatDateKey(d.date, locale, "weekday")}
-          </AppText>
+        );
+      })}
+    </View>
+  );
+}
+
+/** Month at a glance: one square per day, darker = more prayers completed. */
+function Heatmap({ days, upTo }: { days: SalahDayCount[]; upTo: string }) {
+  const { colors } = useTheme();
+  const offset = new Date(`${days[0]!.date}T00:00:00Z`).getUTCDay();
+  const cells: (SalahDayCount | null)[] = [...Array<null>(offset).fill(null), ...days];
+  return (
+    <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
+      {cells.map((d, i) => (
+        <View key={d?.date ?? `pad${i}`} style={{ width: `${100 / 7}%`, aspectRatio: 1, padding: 2 }}>
+          {d && (
+            <View
+              style={{
+                flex: 1,
+                borderRadius: 8,
+                backgroundColor: d.date > upTo ? "transparent" : d.completed > 0 ? colors.primary : colors.track,
+                opacity: d.date > upTo ? 1 : d.completed > 0 ? 0.25 + 0.75 * (d.completed / 5) : 1,
+                borderWidth: d.date > upTo ? 1 : 0,
+                borderColor: colors.border,
+                borderStyle: "dashed",
+              }}
+            />
+          )}
         </View>
       ))}
     </View>
@@ -59,7 +93,6 @@ function Content({ s }: { s: SalahStats }) {
   const { t, locale } = useI18n();
   const n = (v: number) => formatNumber(v, locale);
   if (s.overall.completed === 0 && s.overall.missed === 0) return <EmptyState icon="stats-chart-outline" title={t("salah.statistics")} body={t("salah.noStats")} />;
-  const monthDays = s.month.days.filter((d) => d.date <= s.date);
   return (
     <View style={{ gap: spacing.lg }}>
       <Reveal>
@@ -67,14 +100,12 @@ function Content({ s }: { s: SalahStats }) {
       </Reveal>
       <Reveal delay={60}>
         <Block title={t("salah.statsWeek")} completed={s.week.completed} total={s.week.total} percent={s.week.percent}>
-          <Bars days={s.week.days} />
+          <Bars days={s.week.days} today={s.date} />
         </Block>
       </Reveal>
       <Reveal delay={120}>
         <Block title={t("salah.statsMonth")} completed={s.month.completed} total={s.month.total} percent={s.month.percent}>
-          <AppText variant="caption" color="textMuted">
-            {formatDateKey(monthDays[0]?.date ?? s.date, locale, "dayMonth")} – {formatDateKey(s.date, locale, "dayMonth")}
-          </AppText>
+          <Heatmap days={s.month.days} upTo={s.date} />
         </Block>
       </Reveal>
       <Reveal delay={180}>

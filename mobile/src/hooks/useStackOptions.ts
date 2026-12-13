@@ -1,12 +1,12 @@
-import { useI18n, useTheme } from "@/hooks";
+import { useTheme } from "@/hooks";
 
-/** Stack options with transitions that follow the layout direction (slide in from the leading edge). */
+/** Stack options: a short fade between screens (no sliding), identical in LTR and RTL. */
 export function useStackOptions() {
-  const { rtl } = useI18n();
   const { colors } = useTheme();
   return {
     headerShown: false,
-    animation: rtl ? ("slide_from_left" as const) : ("slide_from_right" as const),
+    animation: "fade" as const,
+    animationDuration: 200,
     contentStyle: { backgroundColor: colors.background },
   };
 }

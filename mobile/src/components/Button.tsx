@@ -1,7 +1,8 @@
 import { ActivityIndicator, Pressable, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { useTheme } from "@/hooks";
-import { controls, radius, spacing } from "@/theme";
+import { controls, motion, radius, spacing } from "@/theme";
+import { haptic } from "@/utils/haptics";
 import { AppText, Icon, type IconName } from "./primitives";
 
 interface ButtonProps {
@@ -16,7 +17,7 @@ interface ButtonProps {
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 export function Button({ label, onPress, variant = "primary", loading, disabled, icon }: ButtonProps) {
-  const { colors } = useTheme();
+  const { colors, shadows } = useTheme();
   const scale = useSharedValue(1);
   const animated = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
   const inactive = disabled || loading;
@@ -33,9 +34,9 @@ export function Button({ label, onPress, variant = "primary", loading, disabled,
     <AnimatedPressable
       accessibilityRole="button"
       accessibilityState={{ disabled: !!inactive, busy: !!loading }}
-      onPress={inactive ? undefined : onPress}
-      onPressIn={() => (scale.value = withTiming(0.97, { duration: 90 }))}
-      onPressOut={() => (scale.value = withTiming(1, { duration: 120 }))}
+      onPress={inactive ? undefined : () => { haptic.tap(); onPress(); }}
+      onPressIn={() => (scale.value = withTiming(0.965, { duration: motion.fast }))}
+      onPressOut={() => (scale.value = withTiming(1, { duration: motion.fast }))}
       style={[
         {
           minHeight: controls.buttonHeight,
@@ -48,6 +49,7 @@ export function Button({ label, onPress, variant = "primary", loading, disabled,
           justifyContent: "center",
           opacity: disabled ? 0.5 : 1,
         },
+        variant === "primary" && !disabled ? shadows.button : null,
         animated,
       ]}
     >

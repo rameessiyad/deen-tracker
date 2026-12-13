@@ -9,54 +9,69 @@ export interface Palette {
   primarySoft: string;
   gold: string;
   goldSoft: string;
+  /** Page background (deepest layer). */
   background: string;
+  /** Default card surface. */
   surface: string;
+  /** Inset areas inside a card (tiles, text panels, inputs). */
   surfaceAlt: string;
+  /** Elevated layers: hero cards, tab bar, sheets. */
+  surfaceRaised: string;
   text: string;
   textMuted: string;
   border: string;
+  /** Unfilled part of progress bars and rings. */
+  track: string;
   danger: string;
   dangerSoft: string;
   success: string;
   overlay: string;
 }
 
+/**
+ * Contrast-checked (WCAG): body text >= 7:1, muted text >= 4.5:1, brand/gold/danger text >= 4.5:1 on their surfaces.
+ * State colors are shared everywhere: completed = primary, missed = danger, pending = textMuted/track.
+ */
 export const palettes: Record<ThemeScheme, Palette> = {
   light: {
-    primary: "#0F7B5F",
-    primaryPressed: "#0B6049",
+    primary: "#0B7358",
+    primaryPressed: "#085A45",
     onPrimary: "#FFFFFF",
-    primarySoft: "#E3F2EC",
-    gold: "#B8923A",
-    goldSoft: "#F6EEDA",
-    background: "#F7F6F2",
+    primarySoft: "#E2F1EA",
+    gold: "#826112",
+    goldSoft: "#F5ECD3",
+    background: "#F5F4EE",
     surface: "#FFFFFF",
-    surfaceAlt: "#EFEDE6",
-    text: "#13211C",
-    textMuted: "#5F6D67",
-    border: "#E1DED4",
-    danger: "#C73A3A",
-    dangerSoft: "#FBE9E9",
-    success: "#0F7B5F",
+    surfaceAlt: "#EEECE4",
+    surfaceRaised: "#FFFFFF",
+    text: "#0E1A16",
+    textMuted: "#53625B",
+    border: "#E3E0D5",
+    track: "#E6E3D8",
+    danger: "#B73636",
+    dangerSoft: "#FAE7E6",
+    success: "#0B7358",
     overlay: "rgba(10,20,16,0.45)",
   },
   dark: {
-    primary: "#2FB58F",
-    primaryPressed: "#27997A",
-    onPrimary: "#06130E",
-    primarySoft: "#14302A",
-    gold: "#D5B15C",
-    goldSoft: "#2E2915",
-    background: "#0D1412",
-    surface: "#151E1B",
-    surfaceAlt: "#1D2824",
-    text: "#EAF1EE",
-    textMuted: "#93A39C",
-    border: "#26332E",
-    danger: "#F07A7A",
-    dangerSoft: "#3A1D1D",
-    success: "#2FB58F",
-    overlay: "rgba(0,0,0,0.6)",
+    primary: "#34C596",
+    primaryPressed: "#2BA67E",
+    onPrimary: "#04140D",
+    primarySoft: "#0E2B22",
+    gold: "#DDBB6A",
+    goldSoft: "#2B2512",
+    background: "#070B0A",
+    surface: "#101815",
+    surfaceAlt: "#17211D",
+    surfaceRaised: "#1D2924",
+    text: "#F2F7F4",
+    textMuted: "#A3B4AC",
+    border: "#2A3A34",
+    track: "#22312B",
+    danger: "#F28B8B",
+    dangerSoft: "#341A1B",
+    success: "#34C596",
+    overlay: "rgba(0,0,0,0.7)",
   },
 };
 
@@ -73,6 +88,26 @@ export const typography = {
 } as const satisfies Record<string, TextStyle>;
 export type TypographyVariant = keyof typeof typography;
 
+/** Light mode uses soft shadows for depth; dark mode relies on lighter surface layers (shadows are invisible on near-black). */
+export function getShadows(scheme: ThemeScheme) {
+  if (scheme === "dark") return { card: {} as ViewStyle, raised: { elevation: 0 } as ViewStyle, button: {} as ViewStyle };
+  return {
+    card: Platform.select<ViewStyle>({
+      ios: { shadowColor: "#0A1410", shadowOpacity: 0.06, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } },
+      default: { elevation: 1 },
+    })!,
+    raised: Platform.select<ViewStyle>({
+      ios: { shadowColor: "#0A1410", shadowOpacity: 0.12, shadowRadius: 22, shadowOffset: { width: 0, height: 10 } },
+      default: { elevation: 5 },
+    })!,
+    button: Platform.select<ViewStyle>({
+      ios: { shadowColor: "#0B7358", shadowOpacity: 0.28, shadowRadius: 10, shadowOffset: { width: 0, height: 5 } },
+      default: { elevation: 3 },
+    })!,
+  };
+}
+
+/** @deprecated use getShadows(scheme); kept for existing imports. */
 export const shadows = {
   card: Platform.select<ViewStyle>({
     ios: { shadowColor: "#0A1410", shadowOpacity: 0.07, shadowRadius: 14, shadowOffset: { width: 0, height: 6 } },
@@ -85,3 +120,6 @@ export const shadows = {
 };
 
 export const controls = { inputHeight: 54, buttonHeight: 54, maxContentWidth: 480 } as const;
+
+/** Shared motion timing so every animation in the app feels related. */
+export const motion = { fast: 120, base: 220, slow: 420, ring: 520 } as const;

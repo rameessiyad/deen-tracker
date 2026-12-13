@@ -1,9 +1,9 @@
 import { useRouter } from "expo-router";
-import { Pressable, View } from "react-native";
-import { AppText, Async, Card, DateNavigator, EmptyState, ForwardIcon, Icon, ProgressBar, Reveal, Screen } from "@/components";
-import { useI18n, useResource, useSelectedDate, useTheme } from "@/hooks";
+import { View } from "react-native";
+import { AppText, Async, Card, DateNavigator, EmptyState, ForwardIcon, IconTile, PressScale, ProgressBar, Reveal, Screen } from "@/components";
+import { useI18n, useResource, useSelectedDate } from "@/hooks";
 import { adhkarApi } from "@/services/endpoints";
-import { radius, spacing } from "@/theme";
+import { spacing } from "@/theme";
 import type { AdhkarCategoryKey } from "@/types/tracker";
 import { formatNumber } from "@/utils/format";
 import type { IconName } from "@/components";
@@ -20,7 +20,6 @@ const ICONS: Record<AdhkarCategoryKey, IconName> = {
 export default function AdhkarCategories() {
   const router = useRouter();
   const { t, locale } = useI18n();
-  const { colors } = useTheme();
   const nav = useSelectedDate();
   const res = useResource(() => adhkarApi.categories(nav.date), [nav.date]);
 
@@ -39,23 +38,21 @@ export default function AdhkarCategories() {
                   const done = c.total > 0 && c.completed >= c.total;
                   return (
                     <Reveal key={c.key} delay={i * 50}>
-                      <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: "/(app)/adhkar/[category]", params: { category: c.key, date: nav.date } })}>
+                      <PressScale label={t(`adhkar.categories.${c.key}`)} onPress={() => router.push({ pathname: "/(app)/adhkar/[category]", params: { category: c.key, date: nav.date } })}>
                         <Card style={{ gap: spacing.md }}>
                           <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
-                            <View style={{ width: 40, height: 40, borderRadius: radius.pill, backgroundColor: done ? colors.primary : colors.primarySoft, alignItems: "center", justifyContent: "center" }}>
-                              <Icon name={done ? "checkmark" : ICONS[c.key]} size={20} color={done ? colors.onPrimary : "primary"} />
+                            <IconTile name={done ? "checkmark" : ICONS[c.key]} size={46} filled={done} />
+                            <View style={{ flex: 1, gap: 2 }}>
+                              <AppText variant="heading">{t(`adhkar.categories.${c.key}`)}</AppText>
+                              <AppText variant="caption" color={done ? "primary" : "textMuted"}>
+                                {t("adhkar.progress", { done: formatNumber(c.completed, locale), total: formatNumber(c.total, locale) })}
+                              </AppText>
                             </View>
-                            <AppText variant="heading" style={{ flex: 1 }}>
-                              {t(`adhkar.categories.${c.key}`)}
-                            </AppText>
-                            <AppText variant="label" color="textMuted">
-                              {t("adhkar.progress", { done: formatNumber(c.completed, locale), total: formatNumber(c.total, locale) })}
-                            </AppText>
                             <ForwardIcon />
                           </View>
                           <ProgressBar value={c.total ? (c.completed / c.total) * 100 : 0} />
                         </Card>
-                      </Pressable>
+                      </PressScale>
                     </Reveal>
                   );
                 })}

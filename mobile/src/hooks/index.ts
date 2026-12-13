@@ -2,7 +2,8 @@ import { useCallback, useMemo } from "react";
 import { useColorScheme } from "react-native";
 import { getLanguageMeta, translate } from "@/i18n";
 import { usePrefsStore } from "@/store/prefsStore";
-import { palettes, type ThemeScheme } from "@/theme";
+import { useReducedMotion } from "react-native-reanimated";
+import { getShadows, palettes, type ThemeScheme } from "@/theme";
 
 export function useI18n() {
   const language = usePrefsStore((s) => s.language);
@@ -15,7 +16,7 @@ export function useTheme() {
   const system = useColorScheme();
   const mode = usePrefsStore((s) => s.themeMode);
   const scheme: ThemeScheme = mode === "SYSTEM" ? (system === "dark" ? "dark" : "light") : mode === "DARK" ? "dark" : "light";
-  return useMemo(() => ({ scheme, isDark: scheme === "dark", colors: palettes[scheme] }), [scheme]);
+  return useMemo(() => ({ scheme, isDark: scheme === "dark", colors: palettes[scheme], shadows: getShadows(scheme) }), [scheme]);
 }
 
 export { useResource } from "./useResource";
@@ -23,3 +24,8 @@ export { useSelectedDate, useToday } from "./useSelectedDate";
 export { useSavedFlash } from "./useSavedFlash";
 export { usePaged } from "./usePaged";
 export { useQueuedSave } from "./useQueuedSave";
+
+/** `reduced` follows the OS "reduce motion" setting; animated components skip movement when it is on. */
+export function useMotion() {
+  return { reduced: useReducedMotion() };
+}

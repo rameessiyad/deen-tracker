@@ -1,33 +1,69 @@
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
-import { AppText, Async, Banner, Button, Card, DateNavigator, Divider, ForwardIcon, Icon, ProgressRing, Reveal, SavedNote, Screen, SectionTitle } from "@/components";
+import Animated, { interpolateColor, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import { AppText, Async, Banner, Button, Card, DateNavigator, Divider, ForwardIcon, Icon, IconTile, Pill, ProgressRing, Reveal, SavedNote, Screen, SectionTitle, type IconName } from "@/components";
 import { useI18n, useResource, useSavedFlash, useSelectedDate, useTheme, useToday } from "@/hooks";
 import { salahApi } from "@/services/endpoints";
-import { radius, spacing } from "@/theme";
+import { motion, radius, spacing } from "@/theme";
+import { haptic } from "@/utils/haptics";
 import { PRAYERS, type Prayer, type SalahDay, type SalahHistory, type SalahStatus } from "@/types/tracker";
 import { formatDateKey } from "@/utils/date";
 import { errorKey } from "@/utils/errors";
 import { formatNumber } from "@/utils/format";
 
+const PRAYER_ICONS: Record<Prayer, IconName> = {
+  FAJR: "cloudy-night-outline",
+  DHUHR: "sunny-outline",
+  ASR: "partly-sunny-outline",
+  MAGHRIB: "contrast-outline",
+  ISHA: "moon-outline",
+};
+
 function StatusButton({ kind, active, label, onPress, disabled }: { kind: "COMPLETED" | "MISSED"; active: boolean; label: string; onPress: () => void; disabled?: boolean }) {
   const { colors } = useTheme();
   const done = kind === "COMPLETED";
-  const bg = active ? (done ? colors.primary : colors.danger) : "transparent";
-  const border = active ? bg : colors.border;
-  const fg = active ? colors.onPrimary : done ? colors.primary : colors.danger;
+  const p = useSharedValue(active ? 1 : 0);
+  useEffect(() => {
+    p.value = withTiming(active ? 1 : 0, { duration: motion.base });
+  }, [active, p]);
+  const on = done ? colors.primary : colors.danger;
+  const style = useAnimatedStyle(() => ({
+    backgroundColor: interpolateColor(p.value, [0, 1], ["rgba(0,0,0,0)", on]),
+    borderColor: interpolateColor(p.value, [0, 1], [colors.border, on])
+  }));
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ selected: active, disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      hitSlop={6}
-      style={{ width: 46, height: 46, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", backgroundColor: bg, borderWidth: 1.5, borderColor: border }}
-    >
-      <Icon name={done ? "checkmark" : "close"} size={22} color={fg} />
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: active, disabled }} disabled={disabled} onPress={onPress} hitSlop={6}>
+      <Animated.View style={[{ width: 46, height: 46, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", borderWidth: 1.5 }, style]}>
+        <Icon name={done ? "checkmark" : "close"} size={22} color={active ? colors.onPrimary : done ? colors.primary : colors.danger} />
+      </Animated.View>
     </Pressable>
+  );
+}
+
+/** One prayer. The row tint animates between pending / prayed / missed. */
+function PrayerRow({ prayer, status, busy, onChoose }: { prayer: Prayer; status: SalahStatus; busy: boolean; onChoose: (s: "COMPLETED" | "MISSED") => void }) {
+  const { t } = useI18n();
+  const { colors } = useTheme();
+  const name = t(`salah.prayers.${prayer}`);
+  const v = useSharedValue(status === "COMPLETED" ? 1 : status === "MISSED" ? 2 : 0);
+  useEffect(() => {
+    v.value = withTiming(status === "COMPLETED" ? 1 : status === "MISSED" ? 2 : 0, { duration: motion.base + 60 });
+  }, [status, v]);
+  const style = useAnimatedStyle(() => ({
+    backgroundColor: interpolateColor(v.value, [0, 1, 2], [colors.surface, colors.primarySoft, colors.dangerSoft]),
+    borderColor: interpolateColor(v.value, [0, 1, 2], [colors.border, colors.primary + "55", colors.danger + "55"]),
+  }));
+  return (
+    <Animated.View style={[{ flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.md, borderRadius: radius.lg, borderWidth: 1 }, style]}>
+      <IconTile name={PRAYER_ICONS[prayer]} size={44} tone={status === "COMPLETED" ? "primary" : status === "MISSED" ? "danger" : "muted"} />
+      <View style={{ flex: 1, gap: 4, alignItems: "flex-start" }}>
+        <AppText variant="heading">{name}</AppText>
+        <Pill label={t(`salah.status.${status}`)} tone={status === "COMPLETED" ? "primary" : status === "MISSED" ? "danger" : "muted"} />
+      </View>
+      <StatusButton kind="MISSED" active={status === "MISSED"} label={t("salah.markMissed", { prayer: name })} onPress={() => onChoose("MISSED")} disabled={busy} />
+      <StatusButton kind="COMPLETED" active={status === "COMPLETED"} label={t("salah.markPrayed", { prayer: name })} onPress={() => onChoose("COMPLETED")} disabled={busy} />
+    </Animated.View>
   );
 }
 
@@ -109,6 +145,8 @@ export default function SalahScreen() {
     if (!day || inFlight.current.has(prayer)) return;
     const current = day.prayers.find((p) => p.prayer === prayer)!.status;
     const status: SalahStatus = current === target ? "PENDING" : target;
+    if (status === "COMPLETED") haptic.success();
+    else haptic.tap();
     inFlight.current.add(prayer);
     setBusy(prayer);
     setError(null);
@@ -131,47 +169,31 @@ export default function SalahScreen() {
     <Screen back title={t("salah.title")}>
       <View style={{ gap: spacing.lg, paddingTop: spacing.sm }}>
         <DateNavigator date={nav.date} today={nav.today} onPrev={nav.prev} onNext={nav.next} onToday={nav.goToToday} />
-        <AppText variant="caption" color="textMuted" center>
-          {formatDateKey(nav.date, locale, "full")}
-        </AppText>
         {error && <Banner message={t(error)} />}
         <Async res={res}>
           {(day) => (
             <View style={{ gap: spacing.lg }}>
               <Reveal>
-                <Card style={{ alignItems: "center", gap: spacing.md }}>
-                  <ProgressRing percent={day.percent} size={132}>
-                    <AppText variant="title" color="primary">{`${formatNumber(day.completed, locale)}/${formatNumber(day.total, locale)}`}</AppText>
+                <Card variant="raised" style={{ alignItems: "center", gap: spacing.md, paddingVertical: spacing.xl }}>
+                  <ProgressRing percent={day.percent} size={150} stroke={13} tone={day.completed === day.total ? "gold" : "primary"}>
+                    <AppText variant="display" color={day.completed === day.total ? "gold" : "primary"} ltr>{`${formatNumber(day.completed, locale)}/${formatNumber(day.total, locale)}`}</AppText>
+                    <AppText variant="caption" color="textMuted">
+                      {t("salah.completedLabel")}
+                    </AppText>
                   </ProgressRing>
-                  <AppText color="textMuted" center>
+                  <AppText color="textMuted" center style={{ paddingHorizontal: spacing.md }}>
                     {t(`salah.messages.${day.completed === 0 ? "none" : day.completed === day.total ? "all" : day.completed >= 3 ? "most" : "some"}`)}
                   </AppText>
                   <SavedNote visible={saved} />
                 </Card>
               </Reveal>
-              <Reveal delay={80}>
-                <Card style={{ paddingVertical: spacing.xs }}>
-                  {PRAYERS.map((prayer, i) => {
-                    const status = day.prayers.find((p) => p.prayer === prayer)!.status;
-                    const name = t(`salah.prayers.${prayer}`);
-                    return (
-                      <View key={prayer}>
-                        {i > 0 && <Divider />}
-                        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.md }}>
-                          <View style={{ flex: 1 }}>
-                            <AppText variant="heading">{name}</AppText>
-                            <AppText variant="caption" color={status === "COMPLETED" ? "primary" : status === "MISSED" ? "danger" : "textMuted"}>
-                              {t(`salah.status.${status}`)}
-                            </AppText>
-                          </View>
-                          <StatusButton kind="MISSED" active={status === "MISSED"} label={t("salah.markMissed", { prayer: name })} onPress={() => void choose(prayer, "MISSED")} disabled={busy === prayer} />
-                          <StatusButton kind="COMPLETED" active={status === "COMPLETED"} label={t("salah.markPrayed", { prayer: name })} onPress={() => void choose(prayer, "COMPLETED")} disabled={busy === prayer} />
-                        </View>
-                      </View>
-                    );
-                  })}
-                </Card>
-              </Reveal>
+              <View style={{ gap: spacing.sm }}>
+                {PRAYERS.map((prayer, i) => (
+                  <Reveal key={prayer} delay={60 + i * 45}>
+                    <PrayerRow prayer={prayer} status={day.prayers.find((p) => p.prayer === prayer)!.status} busy={busy === prayer} onChoose={(st) => void choose(prayer, st)} />
+                  </Reveal>
+                ))}
+              </View>
             </View>
           )}
         </Async>

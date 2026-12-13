@@ -1,47 +1,26 @@
 import { useRouter, type Href } from "expo-router";
 import type { ReactNode } from "react";
 import { Pressable, View } from "react-native";
-import { AppText, Async, Card, ForwardIcon, Icon, ProgressBar, Reveal, Screen, type IconName } from "@/components";
+import { AppText, Async, Card, ForwardIcon, Icon, IconTile, PressScale, ProgressRing, Reveal, Screen } from "@/components";
 import { useI18n, useResource, useTheme, useToday } from "@/hooks";
 import { dashboardApi } from "@/services/endpoints";
 import { useAuthStore } from "@/store/authStore";
 import { radius, spacing } from "@/theme";
 import type { Dashboard, SalahStatus } from "@/types/tracker";
+import { formatDateKey } from "@/utils/date";
 import { formatNumber } from "@/utils/format";
-
-function SummaryCard({ icon, title, href, children }: { icon: IconName; title: string; href: Href; children: ReactNode }) {
-  const router = useRouter();
-  const { colors } = useTheme();
-  const { t } = useI18n();
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${title}. ${t("common.open")}`} onPress={() => router.push(href)}>
-      <Card style={{ gap: spacing.md }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-          <View style={{ width: 36, height: 36, borderRadius: radius.pill, backgroundColor: colors.primarySoft, alignItems: "center", justifyContent: "center" }}>
-            <Icon name={icon} size={20} color="primary" />
-          </View>
-          <AppText variant="heading" style={{ flex: 1 }}>
-            {title}
-          </AppText>
-          <ForwardIcon />
-        </View>
-        {children}
-      </Card>
-    </Pressable>
-  );
-}
 
 function PrayerDot({ name, status }: { name: string; status: SalahStatus }) {
   const { colors } = useTheme();
   const done = status === "COMPLETED";
   const missed = status === "MISSED";
   return (
-    <View style={{ flex: 1, alignItems: "center", gap: spacing.xs }}>
+    <View style={{ flex: 1, alignItems: "center", gap: 6 }}>
       <View
         style={{
-          width: 30,
-          height: 30,
-          borderRadius: radius.pill,
+          width: 32,
+          height: 32,
+          borderRadius: 16,
           alignItems: "center",
           justifyContent: "center",
           backgroundColor: done ? colors.primary : missed ? colors.dangerSoft : "transparent",
@@ -52,73 +31,149 @@ function PrayerDot({ name, status }: { name: string; status: SalahStatus }) {
         {done && <Icon name="checkmark" size={18} color={colors.onPrimary} />}
         {missed && <Icon name="close" size={16} color="danger" />}
       </View>
-      <AppText variant="caption" color="textMuted" numberOfLines={1} center>
+      <AppText variant="caption" color={done ? "primary" : "textMuted"} numberOfLines={1} center>
         {name}
       </AppText>
     </View>
   );
 }
 
+function MiniCard({ icon, title, value, caption, percent, tone, href }: { icon: Parameters<typeof IconTile>[0]["name"]; title: string; value: string; caption: string; percent: number; tone: "primary" | "gold"; href: Href }) {
+  const router = useRouter();
+  return (
+    <View style={{ flex: 1 }}>
+      <PressScale label={`${title}. ${caption}`} onPress={() => router.push(href)}>
+        <Card style={{ gap: spacing.md, minHeight: 168 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+            <IconTile name={icon} size={36} tone={tone} />
+            <ForwardIcon size={18} />
+          </View>
+          <View style={{ alignItems: "center" }}>
+            <ProgressRing percent={percent} size={72} stroke={7} tone={tone}>
+              <AppText variant="label">{value}</AppText>
+            </ProgressRing>
+          </View>
+          <View style={{ gap: 2 }}>
+            <AppText variant="label" numberOfLines={1}>
+              {title}
+            </AppText>
+            <AppText variant="caption" color="textMuted" numberOfLines={2}>
+              {caption}
+            </AppText>
+          </View>
+        </Card>
+      </PressScale>
+    </View>
+  );
+}
+
 function Summary({ data }: { data: Dashboard }) {
+  const router = useRouter();
   const { t, locale } = useI18n();
   const n = (v: number) => formatNumber(v, locale);
   const pct = (done: number, total: number) => (total > 0 ? (done / total) * 100 : 0);
   return (
     <View style={{ gap: spacing.lg }}>
       <Reveal>
-        <SummaryCard icon="moon-outline" title={t("home.salahTitle")} href="/(app)/salah">
-          <View style={{ flexDirection: "row", gap: spacing.xs }}>
-            {data.salah.prayers.map((p) => (
-              <PrayerDot key={p.prayer} name={t(`salah.prayers.${p.prayer}`)} status={p.status} />
-            ))}
-          </View>
-          <ProgressBar value={data.salah.percent} />
-          <AppText color="textMuted">{t("home.salahCount", { done: n(data.salah.completed), total: n(data.salah.total) })}</AppText>
-        </SummaryCard>
+        <PressScale label={t("home.salahTitle")} onPress={() => router.push("/(app)/salah")}>
+          <Card variant="raised" style={{ gap: spacing.lg }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.lg }}>
+              <ProgressRing percent={data.salah.percent} size={92} stroke={9}>
+                <AppText variant="heading" color="primary">{`${n(data.salah.completed)}/${n(data.salah.total)}`}</AppText>
+              </ProgressRing>
+              <View style={{ flex: 1, gap: 2 }}>
+                <AppText variant="heading">{t("home.salahTitle")}</AppText>
+                <AppText color="textMuted">{t("home.salahCount", { done: n(data.salah.completed), total: n(data.salah.total) })}</AppText>
+              </View>
+              <ForwardIcon />
+            </View>
+            <View style={{ flexDirection: "row", gap: spacing.xs }}>
+              {data.salah.prayers.map((p) => (
+                <PrayerDot key={p.prayer} name={t(`salah.prayers.${p.prayer}`)} status={p.status} />
+              ))}
+            </View>
+          </Card>
+        </PressScale>
       </Reveal>
-      <Reveal delay={60}>
-        <SummaryCard icon="radio-button-on-outline" title={t("home.dhikrTitle")} href="/(app)/dhikr">
-          <View style={{ flexDirection: "row", alignItems: "baseline", gap: spacing.sm }}>
-            <AppText variant="display" color="primary">
-              {n(data.dhikr.totalCount)}
-            </AppText>
-            <AppText color="textMuted">{t("home.dhikrToday")}</AppText>
-          </View>
-          <AppText variant="label" color="primary">
-            {t("home.dhikrOpen")}
-          </AppText>
-        </SummaryCard>
+
+      <Reveal delay={70}>
+        <PressScale label={t("home.dhikrTitle")} onPress={() => router.push("/(app)/dhikr")}>
+          <Card style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
+            <IconTile name="radio-button-on" size={48} filled />
+            <View style={{ flex: 1 }}>
+              <AppText variant="label" color="textMuted">
+                {t("home.dhikrTitle")} · {t("home.dhikrToday")}
+              </AppText>
+              <AppText variant="display" color="primary" style={{ fontSize: 34, lineHeight: 40 }}>
+                {n(data.dhikr.totalCount)}
+              </AppText>
+            </View>
+            <View style={{ alignItems: "flex-end", gap: 2 }}>
+              <AppText variant="label" color="primary">
+                {t("home.dhikrOpen")}
+              </AppText>
+            </View>
+            <ForwardIcon />
+          </Card>
+        </PressScale>
       </Reveal>
-      <Reveal delay={120}>
-        <SummaryCard icon="book-outline" title={t("home.adhkarTitle")} href="/(app)/adhkar">
-          <ProgressBar value={pct(data.adhkar.completed, data.adhkar.total)} />
-          <AppText color="textMuted">{t("home.adhkarProgress", { done: n(data.adhkar.completed), total: n(data.adhkar.total) })}</AppText>
-        </SummaryCard>
-      </Reveal>
-      <Reveal delay={180}>
-        <SummaryCard icon="checkmark-done-outline" title={t("home.habitsTitle")} href="/(app)/habits">
-          <ProgressBar value={data.habits.percent} tone="gold" />
-          <AppText color="textMuted">{t("home.habitsProgress", { done: n(data.habits.completed), total: n(data.habits.total) })}</AppText>
-        </SummaryCard>
+
+      <Reveal delay={140} style={{ flexDirection: "row", gap: spacing.md }}>
+        <MiniCard
+          icon="book"
+          title={t("home.adhkarTitle")}
+          value={`${n(data.adhkar.completed)}/${n(data.adhkar.total)}`}
+          caption={t("home.adhkarProgress", { done: n(data.adhkar.completed), total: n(data.adhkar.total) })}
+          percent={pct(data.adhkar.completed, data.adhkar.total)}
+          tone="primary"
+          href="/(app)/adhkar"
+        />
+        <MiniCard
+          icon="checkmark-done"
+          title={t("home.habitsTitle")}
+          value={`${n(data.habits.completed)}/${n(data.habits.total)}`}
+          caption={t("home.habitsProgress", { done: n(data.habits.completed), total: n(data.habits.total) })}
+          percent={data.habits.percent}
+          tone="gold"
+          href="/(app)/habits"
+        />
       </Reveal>
     </View>
   );
 }
 
 export default function Home() {
-  const { t } = useI18n();
+  const router = useRouter();
+  const { t, locale } = useI18n();
+  const { colors } = useTheme();
   const user = useAuthStore((s) => s.user);
   const today = useToday();
   const res = useResource(() => dashboardApi.get(today), [today]);
   const firstName = user?.fullName.trim().split(/\s+/)[0] ?? "";
+  const initial = Array.from(firstName)[0]?.toUpperCase() ?? "";
+
+  const header: ReactNode = (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
+      <View style={{ flex: 1, gap: 2 }}>
+        <AppText variant="caption" color="gold">
+          {formatDateKey(today, locale, "full")}
+        </AppText>
+        <AppText variant="title" numberOfLines={2}>
+          {t("home.greeting", { name: firstName })}
+        </AppText>
+      </View>
+      <Pressable accessibilityRole="button" accessibilityLabel={t("profile.title")} onPress={() => router.push("/(app)/(tabs)/profile")} style={{ width: 46, height: 46, borderRadius: radius.pill, backgroundColor: colors.primarySoft, borderWidth: 1.5, borderColor: colors.gold, alignItems: "center", justifyContent: "center" }}>
+        <AppText variant="heading" color="primary">
+          {initial}
+        </AppText>
+      </Pressable>
+    </View>
+  );
 
   return (
     <Screen bottomInset={false}>
-      <View style={{ gap: spacing.lg, paddingTop: spacing.lg }}>
-        <View style={{ gap: spacing.xs }}>
-          <AppText variant="title">{t("home.greeting", { name: firstName })}</AppText>
-          <AppText color="textMuted">{t("home.subtitle")}</AppText>
-        </View>
+      <View style={{ gap: spacing.xl, paddingTop: spacing.lg }}>
+        {header}
         <Async res={res}>{(data) => <Summary data={data} />}</Async>
       </View>
     </Screen>

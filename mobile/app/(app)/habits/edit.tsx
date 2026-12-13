@@ -3,7 +3,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { Alert, View } from "react-native";
-import { AppText, Async, Banner, Button, Chip, Reveal, Screen, TextField } from "@/components";
+import { AppText, Async, Banner, Button, Chip, Reveal, Screen, Segmented, TextField } from "@/components";
 import { habitDisplayName } from "@/features/tracker/habitName";
 import { habitSchema, toTarget, type HabitForm } from "@/features/tracker/schemas";
 import { useI18n, useResource } from "@/hooks";
@@ -80,11 +80,14 @@ function Form({ habit }: { habit?: Habit }) {
 
         <View style={{ gap: spacing.sm }}>
           <AppText variant="label">{t("habits.form.trackingType")}</AppText>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
-            {(["SIMPLE", "COUNT"] as const).map((k) => (
-              <Chip key={k} label={t(`habits.tracking.${k}`)} selected={type === k} onPress={() => setType(k)} />
-            ))}
-          </View>
+          <Segmented
+            value={type}
+            onChange={setType}
+            options={[
+              { key: "SIMPLE", label: t("habits.tracking.SIMPLE"), icon: "checkmark-circle-outline" },
+              { key: "COUNT", label: t("habits.tracking.COUNT"), icon: "add-circle-outline" },
+            ]}
+          />
         </View>
 
         {type === "COUNT" && (

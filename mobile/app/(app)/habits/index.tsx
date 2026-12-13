@@ -1,69 +1,92 @@
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
-import { AppText, Async, Banner, Button, Card, DateNavigator, Divider, EmptyState, Icon, IconButton, ProgressBar, ProgressRing, Reveal, SavedNote, Screen, SectionTitle } from "@/components";
+import Animated, { interpolateColor, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import { AppText, Async, Banner, Button, Card, CheckBadge, DateNavigator, Divider, EmptyState, IconButton, IconTile, ProgressBar, ProgressRing, Reveal, SavedNote, Screen, SectionTitle, type IconName } from "@/components";
 import { habitDisplayName } from "@/features/tracker/habitName";
 import { useI18n, useQueuedSave, useResource, useSavedFlash, useSelectedDate, useTheme } from "@/hooks";
 import { habitsApi } from "@/services/endpoints";
-import { radius, spacing } from "@/theme";
-import type { HabitDay, HabitDayItem } from "@/types/tracker";
+import { motion, radius, spacing } from "@/theme";
+import type { HabitCategory, HabitDay, HabitDayItem } from "@/types/tracker";
 import { errorKey } from "@/utils/errors";
 import { formatNumber } from "@/utils/format";
+import { haptic } from "@/utils/haptics";
 
 type Progress = { completed?: boolean; count?: number };
 
-function HabitRow({ h, onChange, onEdit }: { h: HabitDayItem; onChange: (p: Progress) => void; onEdit: () => void }) {
+const CATEGORY_ICONS: Record<HabitCategory, IconName> = {
+  DHIKR: "radio-button-on-outline",
+  DUA: "hand-left-outline",
+  KNOWLEDGE: "book-outline",
+  CHARITY: "heart-outline",
+  SUNNAH: "leaf-outline",
+  OTHER: "sparkles-outline",
+};
+
+function HabitCard({ h, onChange, onEdit }: { h: HabitDayItem; onChange: (p: Progress) => void; onEdit: () => void }) {
   const { t, locale } = useI18n();
   const { colors } = useTheme();
   const name = habitDisplayName(h, t);
   const n = (v: number) => formatNumber(v, locale);
+  const simple = h.trackingType === "SIMPLE";
+
+  const done = useSharedValue(h.completed ? 1 : 0);
+  useEffect(() => {
+    done.value = withTiming(h.completed ? 1 : 0, { duration: motion.slow });
+  }, [h.completed, done]);
+  const style = useAnimatedStyle(() => ({
+    backgroundColor: interpolateColor(done.value, [0, 1], [colors.surface, colors.primarySoft]),
+    borderColor: interpolateColor(done.value, [0, 1], [colors.border, colors.primary + "55"])
+  }));
+
+  const change = (p: Progress) => {
+    const willComplete = simple ? !!p.completed : h.targetCount ? (p.count ?? 0) >= h.targetCount : (p.count ?? 0) > 0;
+    if (willComplete && !h.completed) haptic.success();
+    else haptic.tap();
+    onChange(p);
+  };
 
   return (
-    <View style={{ paddingVertical: spacing.md, gap: spacing.sm }}>
+    <Animated.View style={[{ borderRadius: radius.lg, borderWidth: 1, padding: spacing.md, gap: spacing.md }, style]}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
-        {h.trackingType === "SIMPLE" ? (
-          <Pressable
-            accessibilityRole="checkbox"
-            accessibilityLabel={t("habits.markDone", { name })}
-            accessibilityState={{ checked: h.completed }}
-            onPress={() => onChange({ completed: !h.completed })}
-            hitSlop={8}
-            style={{ width: 34, height: 34, borderRadius: radius.pill, borderWidth: 2, borderColor: h.completed ? colors.primary : colors.border, backgroundColor: h.completed ? colors.primary : "transparent", alignItems: "center", justifyContent: "center" }}
-          >
-            {h.completed && <Icon name="checkmark" size={20} color={colors.onPrimary} />}
+        {simple ? (
+          <Pressable accessibilityRole="checkbox" accessibilityLabel={t("habits.markDone", { name })} accessibilityState={{ checked: h.completed }} onPress={() => change({ completed: !h.completed })} hitSlop={10}>
+            <CheckBadge done={h.completed} size={38} />
           </Pressable>
         ) : (
-          <View style={{ width: 34, height: 34, borderRadius: radius.pill, backgroundColor: h.completed ? colors.primary : colors.primarySoft, alignItems: "center", justifyContent: "center" }}>
-            <Icon name={h.completed ? "checkmark" : "stats-chart-outline"} size={18} color={h.completed ? colors.onPrimary : "primary"} />
-          </View>
+          <IconTile name={h.completed ? "checkmark" : CATEGORY_ICONS[h.category]} size={38} filled={h.completed} />
         )}
-        <View style={{ flex: 1 }}>
-          <AppText variant="heading" style={{ textDecorationLine: h.completed && h.trackingType === "SIMPLE" ? "line-through" : "none" }} color={h.completed ? "textMuted" : "text"}>
+        <Pressable style={{ flex: 1 }} onPress={simple ? () => change({ completed: !h.completed }) : onEdit} accessibilityRole="button" accessibilityLabel={name}>
+          <AppText variant="heading" color={h.completed && simple ? "textMuted" : "text"} style={{ textDecorationLine: h.completed && simple ? "line-through" : "none" }}>
             {name}
           </AppText>
           {h.description ? (
-            <AppText variant="caption" color="textMuted">
+            <AppText variant="caption" color="textMuted" numberOfLines={2}>
               {h.description}
             </AppText>
-          ) : null}
-        </View>
-        <IconButton icon="create-outline" label={t("common.edit")} onPress={onEdit} />
+          ) : (
+            <AppText variant="caption" color="textMuted">
+              {t(`habits.categories.${h.category}`)}
+            </AppText>
+          )}
+        </Pressable>
+        <IconButton icon="ellipsis-horizontal" label={t("common.edit")} onPress={onEdit} />
       </View>
-      {h.trackingType === "COUNT" && (
+      {!simple && (
         <View style={{ gap: spacing.sm }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
-            <IconButton icon="remove" label={t("habits.decrease")} disabled={h.count <= 0} onPress={() => onChange({ count: Math.max(0, h.count - 1) })} />
+            <IconButton icon="remove" label={t("habits.decrease")} disabled={h.count <= 0} onPress={() => change({ count: Math.max(0, h.count - 1) })} />
             <View style={{ flex: 1, alignItems: "center" }}>
-              <AppText variant="title" color="primary">
+              <AppText variant="title" color="primary" ltr>
                 {h.targetCount ? t("dhikr.ofTarget", { count: n(h.count), target: n(h.targetCount) }) : n(h.count)}
               </AppText>
             </View>
-            <IconButton icon="add" label={t("habits.increase")} tone="onPrimary" filled onPress={() => onChange({ count: h.count + 1 })} />
+            <IconButton icon="add" label={t("habits.increase")} tone="onPrimary" filled onPress={() => change({ count: h.count + 1 })} />
           </View>
-          {h.targetCount ? <ProgressBar value={Math.min(100, (h.count / h.targetCount) * 100)} tone="gold" /> : null}
+          {h.targetCount ? <ProgressBar value={Math.min(100, (h.count / h.targetCount) * 100)} tone={h.completed ? "primary" : "gold"} /> : null}
         </View>
       )}
-    </View>
+    </Animated.View>
   );
 }
 
@@ -141,9 +164,9 @@ export default function HabitsScreen() {
             <View style={{ gap: spacing.lg }}>
               {day.total > 0 && (
                 <Reveal>
-                  <Card style={{ flexDirection: "row", alignItems: "center", gap: spacing.lg }}>
-                    <ProgressRing percent={day.percent} size={84} stroke={8} tone="gold">
-                      <AppText variant="label" color="primary">{`${formatNumber(day.percent, locale)}%`}</AppText>
+                  <Card variant="raised" style={{ flexDirection: "row", alignItems: "center", gap: spacing.lg }}>
+                    <ProgressRing percent={day.percent} size={88} stroke={9} tone={day.percent === 100 ? "gold" : "primary"}>
+                      <AppText variant="heading" color="primary" ltr>{`${formatNumber(day.percent, locale)}%`}</AppText>
                     </ProgressRing>
                     <View style={{ flex: 1, gap: spacing.xs }}>
                       <AppText variant="heading">{t("habits.progress", { done: formatNumber(day.completed, locale), total: formatNumber(day.total, locale) })}</AppText>
@@ -153,18 +176,15 @@ export default function HabitsScreen() {
                 </Reveal>
               )}
               {day.habits.length === 0 ? (
-                <EmptyState icon="leaf-outline" title={t("habits.emptyTitle")} body={t("habits.emptyBody")} />
+                <EmptyState icon="leaf-outline" title={t("habits.emptyTitle")} body={t("habits.emptyBody")} action={<View style={{ marginTop: spacing.md }}><Button icon="add" label={t("habits.add")} onPress={() => router.push("/(app)/habits/edit")} /></View>} />
               ) : (
-                <Reveal delay={60}>
-                  <Card style={{ paddingVertical: spacing.xs }}>
-                    {day.habits.map((h, i) => (
-                      <View key={h.id}>
-                        {i > 0 && <Divider />}
-                        <HabitRow h={h} onChange={(p) => change(h, p)} onEdit={() => router.push({ pathname: "/(app)/habits/edit", params: { id: h.id } })} />
-                      </View>
-                    ))}
-                  </Card>
-                </Reveal>
+                <View style={{ gap: spacing.sm }}>
+                  {day.habits.map((h, i) => (
+                    <Reveal key={h.id} delay={60 + Math.min(i, 6) * 40}>
+                      <HabitCard h={h} onChange={(p) => change(h, p)} onEdit={() => router.push({ pathname: "/(app)/habits/edit", params: { id: h.id } })} />
+                    </Reveal>
+                  ))}
+                </View>
               )}
             </View>
           )}

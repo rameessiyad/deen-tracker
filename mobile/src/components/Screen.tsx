@@ -26,20 +26,20 @@ export function Screen({ children, scroll = true, title, back, bottomInset = tru
   const content = (
     <View style={{ width: "100%", maxWidth: controls.maxContentWidth, alignSelf: "center", paddingHorizontal: padded ? spacing.xl : 0, flexGrow: 1 }}>
       {(title || back) && (
-        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 56 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 64, paddingTop: spacing.xs }}>
           {back && (
             <Pressable
               onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}
               accessibilityRole="button"
               accessibilityLabel={t("common.back")}
               hitSlop={12}
-              style={{ width: 40, height: 40, alignItems: "center", justifyContent: "center" }}
+              style={{ width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}
             >
-              <BackIcon />
+              <BackIcon size={22} />
             </Pressable>
           )}
           {title && (
-            <AppText variant="heading" style={{ flex: 1 }}>
+            <AppText variant="title" style={{ flex: 1 }} numberOfLines={1}>
               {title}
             </AppText>
           )}
