@@ -1,4 +1,22 @@
 import type { PhoneInput, RemoteSettings, SessionPayload, User } from "@/types";
+import type {
+  AdhkarCategoryKey,
+  AdhkarCategorySummary,
+  AdhkarItem,
+  Dashboard,
+  Dhikr,
+  DhikrDaily,
+  DhikrInput,
+  DhikrSession,
+  Habit,
+  HabitDay,
+  HabitInput,
+  Prayer,
+  SalahDay,
+  SalahHistory,
+  SalahStats,
+  SalahStatus,
+} from "@/types/tracker";
 import { request } from "./api";
 
 const post = <T>(url: string, data: unknown) => request<T>({ method: "POST", url, data });
@@ -18,3 +36,47 @@ export const userApi = {
   updateMe: (b: { fullName?: string; email?: string | null }) => request<User>({ method: "PATCH", url: "/users/me", data: b }),
   updateSettings: (b: Partial<RemoteSettings>) => request<RemoteSettings>({ method: "PATCH", url: "/users/settings", data: b }),
 };
+
+// ───────── Phase 2: core deen tracking ─────────
+const get = <T>(url: string, params?: Record<string, unknown>) => request<T>({ method: "GET", url, params });
+const put = <T>(url: string, data: unknown) => request<T>({ method: "PUT", url, data });
+
+export const salahApi = {
+  day: (date: string) => get<SalahDay>("/salah/day", { date }),
+  setStatus: (date: string, prayer: Prayer, status: SalahStatus) => put<SalahDay>(`/salah/${date}/${prayer}`, { status }),
+  stats: (date: string) => get<SalahStats>("/salah/stats", { date }),
+  history: (before: string, limit = 14) => get<SalahHistory>("/salah/history", { before, limit }),
+};
+
+export const dhikrApi = {
+  list: () => get<{ builtIn: Dhikr[]; custom: Dhikr[] }>("/dhikr"),
+  create: (b: DhikrInput) => post<Dhikr>("/dhikr", b),
+  update: (id: string, b: Partial<DhikrInput>) => request<Dhikr>({ method: "PATCH", url: `/dhikr/${id}`, data: b }),
+  remove: (id: string) => request<{ deleted: boolean }>({ method: "DELETE", url: `/dhikr/${id}` }),
+  saveSession: (b: { dhikrId: string; count: number; targetCount?: number | null; date: string; clientId: string }) => post<DhikrSession>("/dhikr/sessions", b),
+  sessions: (cursor?: string | null, limit = 20) => get<{ items: DhikrSession[]; nextCursor: string | null }>("/dhikr/sessions", { cursor: cursor ?? undefined, limit }),
+  daily: (before?: string | null, limit = 14) => get<{ days: DhikrDaily[]; nextBefore: string | null }>("/dhikr/daily", { before: before ?? undefined, limit }),
+  total: (date: string) => get<DhikrDaily>("/dhikr/total", { date }),
+};
+
+export const adhkarApi = {
+  categories: (date: string) => get<{ date: string; categories: AdhkarCategorySummary[] }>("/adhkar/categories", { date }),
+  items: (key: AdhkarCategoryKey, date: string) => get<{ date: string; category: string; items: AdhkarItem[] }>(`/adhkar/categories/${key}/items`, { date }),
+  setCompletion: (itemId: string, date: string, count: number) =>
+    put<{ itemId: string; date: string; count: number; repetitions: number; completed: boolean }>(`/adhkar/items/${itemId}/completion`, { date, count }),
+};
+
+export const habitsApi = {
+  day: (date: string) => get<HabitDay>("/habits", { date }),
+  archived: () => get<{ habits: Habit[] }>("/habits/archived"),
+  get: (id: string) => get<Habit>(`/habits/${id}`),
+  create: (b: HabitInput) => post<Habit>("/habits", b),
+  update: (id: string, b: Partial<HabitInput>) => request<Habit>({ method: "PATCH", url: `/habits/${id}`, data: b }),
+  archive: (id: string) => post<Habit>(`/habits/${id}/archive`, {}),
+  restore: (id: string) => post<Habit>(`/habits/${id}/restore`, {}),
+  remove: (id: string) => request<{ deleted: boolean }>({ method: "DELETE", url: `/habits/${id}` }),
+  saveProgress: (id: string, b: { date: string; completed?: boolean; count?: number }) =>
+    put<{ habitId: string; date: string; count: number; completed: boolean }>(`/habits/${id}/progress`, b),
+};
+
+export const dashboardApi = { get: (date: string) => get<Dashboard>("/dashboard", { date }) };

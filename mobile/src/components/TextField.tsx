@@ -11,12 +11,14 @@ export interface TextFieldProps extends Omit<TextInputProps, "style"> {
   icon?: IconName;
   /** Content is always LTR (emails, phone numbers) but still aligned for the layout direction. */
   ltr?: boolean;
+  /** Arabic script input: always right-to-left, right aligned, regardless of the app language. */
+  arabic?: boolean;
   trailing?: ReactNode;
   leading?: ReactNode;
   disabled?: boolean;
 }
 
-export function TextField({ label, error, hint, icon, ltr, trailing, leading, disabled, onFocus, onBlur, ...input }: TextFieldProps) {
+export function TextField({ label, error, hint, icon, ltr, arabic, trailing, leading, disabled, onFocus, onBlur, ...input }: TextFieldProps) {
   const { colors } = useTheme();
   const { rtl } = useI18n();
   const [focused, setFocused] = useState(false);
@@ -56,7 +58,7 @@ export function TextField({ label, error, hint, icon, ltr, trailing, leading, di
           }}
           style={[
             typography.body,
-            { flex: 1, color: disabled ? colors.textMuted : colors.text, paddingVertical: spacing.md, textAlign: rtl ? "right" : "left", writingDirection: ltr ? "ltr" : rtl ? "rtl" : "ltr" },
+            { flex: 1, color: disabled ? colors.textMuted : colors.text, paddingVertical: spacing.md, textAlign: arabic || rtl ? "right" : "left", writingDirection: arabic ? "rtl" : ltr ? "ltr" : rtl ? "rtl" : "ltr" },
           ]}
         />
         {trailing}

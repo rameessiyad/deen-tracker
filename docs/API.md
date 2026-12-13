@@ -28,6 +28,50 @@ Authenticated endpoints need `Authorization: Bearer <accessToken>`. Access token
 | GET | `/users/settings` | - |
 | PATCH | `/users/settings` | `language?` (`en ml ar hi ur`), `theme?` (`SYSTEM LIGHT DARK`), `timezone?` (IANA) |
 
+## Phase 2 - tracking (authenticated; always scoped to the token's user)
+
+**Dates.** Every tracking date is the user's *local* calendar day as `YYYY-MM-DD`, chosen by the client (never derived from UTC on the server) and stored in a Postgres `DATE`. Writes are accepted for past days and today (anywhere on Earth), otherwise 400 `FUTURE_DATE`. When a read omits `date`, the server uses today in the time zone saved in the user's settings. Paginated history endpoints take `before` (exclusive date) / `cursor` and return `nextBefore` / `nextCursor` (`null` when finished).
+
+### Salah
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/salah/day?date=` | Five prayers with `PENDING` / `COMPLETED` / `MISSED`, counts and percent. |
+| PUT | `/salah/:date/:prayer` | Body `{ status }`. `prayer` is `FAJR DHUHR ASR MAGHRIB ISHA`. `PENDING` deletes the row; unique per user/date/prayer, so saves are idempotent. |
+| GET | `/salah/stats?date=` | `day`, `week` (7 days ending on `date`), `month` (calendar month, percent counts days up to `date`), `overall` (since first record). |
+| GET | `/salah/history?before=&limit=` | Previous days, newest first (limit <= 31). |
+
+### Dhikr
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/dhikr` | `{ builtIn, custom }`. Built-in items carry `arabic`, `transliteration`, `translation`, `source`, default `targetCount`. |
+| POST / PATCH / DELETE | `/dhikr`, `/dhikr/:id` | Custom dhikr only (max 100). Built-in -> 403 `BUILTIN_READONLY`. Deleting keeps past sessions (name snapshot). |
+| POST | `/dhikr/sessions` | `{ dhikrId, count, targetCount?, date, clientId? }`. Same `clientId` returns the original session (retry-safe). |
+| GET | `/dhikr/sessions?date=&cursor=&limit=` | Session history, newest first. |
+| GET | `/dhikr/daily?before=&limit=` | Daily totals, newest first, today included by default. |
+| GET | `/dhikr/total?date=` | `{ totalCount, sessionCount }` for one day. |
+
+### Adhkar & duas
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/adhkar/categories?date=` | Categories (`morning evening dailyDuas beforeSleep afterWaking general`) with `completed` / `total` for the day. |
+| GET | `/adhkar/categories/:key/items?date=` | Items with Arabic, transliteration, meaning, `source`, `repetitions`, and the day's `count` / `completed`. |
+| PUT | `/adhkar/items/:itemId/completion` | `{ date, count }`; capped at `repetitions`; `0` removes the record. |
+| GET | `/adhkar/history?before=&limit=` | Days with activity: `{ date, completed, total }`. |
+
+### Habits
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/habits?date=` | Habits that applied on that day, with progress and completion percent. Starter habits are copied once per user on first use. |
+| POST | `/habits` | `{ name, description?, category, trackingType: SIMPLE\|COUNT, targetCount? }` (max 50 active). |
+| GET / PATCH / DELETE | `/habits/:id` | DELETE is permanent but keeps past records. |
+| POST | `/habits/:id/archive`, `/habits/:id/restore` | Archiving hides it from today onward; earlier days keep it. |
+| GET | `/habits/archived` | Archived habits. |
+| PUT | `/habits/:id/progress` | `{ date, completed }` (simple) or `{ date, count }` (count-based). |
+| GET | `/habits/history?before=&limit=` | Days with progress: `{ date, completed, total, percent }`. |
+
+### Dashboard
+`GET /dashboard?date=` returns `{ date, salah, dhikr, adhkar, habits }` summaries for the day in one request.
+
 ## Common error codes
 
-`VALIDATION_ERROR`, `INVALID_CREDENTIALS`, `INVALID_PHONE`, `EMAIL_TAKEN`, `PHONE_TAKEN`, `EMAIL_IN_USE`, `INVALID_REFRESH_TOKEN`, `INVALID_TOKEN`, `INVALID_RESET_TOKEN`, `IDENTIFIER_REQUIRED`, `MAIL_NOT_CONFIGURED`, `GOOGLE_NOT_CONFIGURED`, `INVALID_GOOGLE_TOKEN`, `RATE_LIMITED`.
+`VALIDATION_ERROR`, `INVALID_CREDENTIALS`, `INVALID_PHONE`, `EMAIL_TAKEN`, `PHONE_TAKEN`, `EMAIL_IN_USE`, `INVALID_REFRESH_TOKEN`, `INVALID_TOKEN`, `INVALID_RESET_TOKEN`, `IDENTIFIER_REQUIRED`, `FUTURE_DATE`, `INVALID_DATE`, `BUILTIN_READONLY`, `LIMIT_REACHED`, `NOT_FOUND`, `MAIL_NOT_CONFIGURED`, `GOOGLE_NOT_CONFIGURED`, `INVALID_GOOGLE_TOKEN`, `RATE_LIMITED`.

@@ -1,4 +1,7 @@
+import { deen } from "./deen";
+
 const en = {
+  ...deen,
   common: {
     continue: "Continue",
     back: "Back",
@@ -8,6 +11,15 @@ const en = {
     or: "or",
     notProvided: "Not added",
     tagline: "Your companion for a mindful daily deen",
+    today: "Today",
+    previousDay: "Previous day",
+    nextDay: "Next day",
+    goToToday: "Go to today",
+    saved: "Saved",
+    loadMore: "Show more",
+    edit: "Edit",
+    delete: "Delete",
+    open: "Open",
   },
   splash: { offline: "Can't reach the server", offlineHint: "Check your connection and try again." },
   language: {
@@ -125,6 +137,12 @@ const en = {
     EMAIL_IN_USE: "An account with this email already exists. Use your original sign-in method.",
     EMAIL_TAKEN: "This email is already in use.",
     SESSION_EXPIRED: "Your session expired. Please log in again.",
+    FUTURE_DATE: "You can't record a day that hasn't started yet.",
+    INVALID_DATE: "That date isn't valid.",
+    BUILTIN_READONLY: "Built-in items can't be changed.",
+    LIMIT_REACHED: "You've reached the limit. Remove something first.",
+    NOT_FOUND: "We couldn't find that item. It may have been removed.",
+    VALIDATION_ERROR: "Please check what you entered and try again.",
   },
 };
 

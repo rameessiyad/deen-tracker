@@ -1,6 +1,8 @@
 import type { Translation } from "../en";
+import { deen } from "./deen";
 
 const hi: Translation = {
+  ...deen,
   common: {
     continue: "जारी रखें",
     back: "वापस",
@@ -10,6 +12,15 @@ const hi: Translation = {
     or: "या",
     notProvided: "जोड़ा नहीं गया",
     tagline: "सजग दैनिक दीन के लिए आपका साथी",
+    today: "आज",
+    previousDay: "पिछला दिन",
+    nextDay: "अगला दिन",
+    goToToday: "आज पर जाएँ",
+    saved: "सहेजा गया",
+    loadMore: "और दिखाएँ",
+    edit: "बदलें",
+    delete: "हटाएँ",
+    open: "खोलें",
   },
   splash: { offline: "सर्वर से कनेक्ट नहीं हो पा रहा", offlineHint: "अपना इंटरनेट कनेक्शन जाँचें और फिर कोशिश करें।" },
   language: {
@@ -127,6 +138,12 @@ const hi: Translation = {
     EMAIL_IN_USE: "इस ईमेल से खाता पहले से मौजूद है। अपने मूल साइन-इन तरीके का उपयोग करें।",
     EMAIL_TAKEN: "यह ईमेल पहले से उपयोग में है।",
     SESSION_EXPIRED: "आपका सत्र समाप्त हो गया। कृपया फिर से लॉग इन करें।",
+    FUTURE_DATE: "आप ऐसे दिन का रिकॉर्ड नहीं रख सकते जो अभी शुरू नहीं हुआ।",
+    INVALID_DATE: "यह तारीख़ मान्य नहीं है।",
+    BUILTIN_READONLY: "पहले से मौजूद आइटम बदले नहीं जा सकते।",
+    LIMIT_REACHED: "आप सीमा तक पहुँच गए हैं। पहले कुछ हटाएँ।",
+    NOT_FOUND: "यह आइटम नहीं मिला। हो सकता है इसे हटा दिया गया हो।",
+    VALIDATION_ERROR: "कृपया दर्ज की गई जानकारी जाँचें और फिर से कोशिश करें।",
   },
 };
 

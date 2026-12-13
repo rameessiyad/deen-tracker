@@ -22,3 +22,13 @@ export function formatPhone(countryCode: string | null, mobileNumber: string | n
   const parsed = parsePhoneNumberFromString(`${countryCode}${mobileNumber}`);
   return parsed ? parsed.formatInternational() : `${countryCode} ${mobileNumber}`;
 }
+
+/** Converts Arabic-Indic, Persian, Devanagari and Malayalam digits (typed on localized keyboards) to ASCII digits. */
+export function toAsciiDigits(value: string): string {
+  const ranges = [0x0660, 0x06f0, 0x0966, 0x0d66]; // zero code points of each digit block
+  return value.replace(/[٠-٩۰-۹०-९൦-൯]/g, (ch) => {
+    const code = ch.charCodeAt(0);
+    const zero = ranges.filter((z) => z <= code).pop()!;
+    return String(code - zero);
+  });
+}

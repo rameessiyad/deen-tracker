@@ -1,6 +1,8 @@
 import type { Translation } from "../en";
+import { deen } from "./deen";
 
 const ar: Translation = {
+  ...deen,
   common: {
     continue: "متابعة",
     back: "رجوع",
@@ -10,6 +12,15 @@ const ar: Translation = {
     or: "أو",
     notProvided: "غير مضاف",
     tagline: "رفيقك لدينٍ يومي واعٍ",
+    today: "اليوم",
+    previousDay: "اليوم السابق",
+    nextDay: "اليوم التالي",
+    goToToday: "الانتقال إلى اليوم",
+    saved: "تم الحفظ",
+    loadMore: "عرض المزيد",
+    edit: "تعديل",
+    delete: "حذف",
+    open: "فتح",
   },
   splash: { offline: "تعذّر الوصول إلى الخادم", offlineHint: "تحقق من اتصالك بالإنترنت وحاول مرة أخرى." },
   language: {
@@ -127,6 +138,12 @@ const ar: Translation = {
     EMAIL_IN_USE: "يوجد حساب بهذا البريد بالفعل. استخدم طريقة تسجيل الدخول الأصلية.",
     EMAIL_TAKEN: "هذا البريد الإلكتروني مستخدم بالفعل.",
     SESSION_EXPIRED: "انتهت جلستك. يرجى تسجيل الدخول مرة أخرى.",
+    FUTURE_DATE: "لا يمكنك تسجيل يوم لم يبدأ بعد.",
+    INVALID_DATE: "هذا التاريخ غير صالح.",
+    BUILTIN_READONLY: "لا يمكن تغيير العناصر المدمجة.",
+    LIMIT_REACHED: "وصلت إلى الحد الأقصى. احذف شيئًا أولًا.",
+    NOT_FOUND: "تعذّر العثور على هذا العنصر. ربما تم حذفه.",
+    VALIDATION_ERROR: "يرجى التحقق مما أدخلته والمحاولة مرة أخرى.",
   },
 };
 

@@ -33,7 +33,7 @@ export default function Splash() {
 
   useEffect(() => {
     if (!minElapsed) return;
-    if (status === "authenticated") router.replace("/(app)/(tabs)/profile");
+    if (status === "authenticated") router.replace("/(app)/(tabs)/home");
     else if (status === "unauthenticated") router.replace(hasChosenLanguage ? "/(onboarding)/welcome" : "/(onboarding)/language");
   }, [minElapsed, status, hasChosenLanguage, router]);
 

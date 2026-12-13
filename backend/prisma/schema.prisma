@@ -19,32 +19,41 @@ enum Theme {
 }
 
 model User {
-  id              String   @id @default(uuid()) @db.Uuid
+  id              String       @id @default(uuid()) @db.Uuid
   fullName        String
   countryCode     String?
   mobileNumber    String?
-  normalizedPhone String?  @unique
-  email           String?  @unique
+  normalizedPhone String?      @unique
+  email           String?      @unique
   passwordHash    String?
   authProvider    AuthProvider
-  googleId        String?  @unique
-  isEmailVerified Boolean  @default(false)
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  googleId        String?      @unique
+  isEmailVerified Boolean      @default(false)
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
 
   settings      UserSettings?
   refreshTokens RefreshToken[]
   resetTokens   PasswordResetToken[]
+
+  salahRecords      SalahRecord[]
+  dhikrs            Dhikr[]
+  dhikrSessions     DhikrSession[]
+  adhkarCompletions AdhkarCompletion[]
+  habits            DailyHabit[]
+  habitRecords      HabitRecord[]
 }
 
 model UserSettings {
-  id        String   @id @default(uuid()) @db.Uuid
-  userId    String   @unique @db.Uuid
-  language  String   @default("en")
-  theme     Theme    @default(SYSTEM)
-  timezone  String   @default("UTC")
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id             String    @id @default(uuid()) @db.Uuid
+  userId         String    @unique @db.Uuid
+  language       String    @default("en")
+  theme          Theme     @default(SYSTEM)
+  timezone       String    @default("UTC")
+  // Set once the starter habits were copied for this user, so deleting them never brings them back.
+  habitsSeededAt DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
@@ -75,4 +84,181 @@ model PasswordResetToken {
 
   @@index([userId])
   @@index([expiresAt])
+}
+
+// ───────────────────────── Phase 2: core deen tracking ─────────────────────────
+// Tracking dates ("date" columns) are the user's LOCAL calendar day, stored as a plain DATE (no time zone).
+// Timestamps (createdAt/updatedAt/completedAt) are always UTC instants.
+
+enum Prayer {
+  FAJR
+  DHUHR
+  ASR
+  MAGHRIB
+  ISHA
+}
+
+/**
+ * PENDING is the absence of a row, so it is not an enum value.
+ */
+enum SalahStatus {
+  COMPLETED
+  MISSED
+}
+
+enum HabitCategory {
+  DHIKR
+  DUA
+  KNOWLEDGE
+  CHARITY
+  SUNNAH
+  OTHER
+}
+
+enum HabitTrackingType {
+  SIMPLE
+  COUNT
+}
+
+model SalahRecord {
+  id        String      @id @default(uuid()) @db.Uuid
+  userId    String      @db.Uuid
+  date      DateTime    @db.Date
+  prayer    Prayer
+  status    SalahStatus
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date, prayer])
+  @@index([userId, date])
+}
+
+/// Built-in dhikr have userId = null and a unique slug; custom dhikr belong to one user.
+model Dhikr {
+  id              String   @id @default(uuid()) @db.Uuid
+  userId          String?  @db.Uuid
+  slug            String?  @unique
+  isBuiltIn       Boolean  @default(false)
+  arabic          String?
+  transliteration String
+  translation     String?
+  category        String   @default("custom")
+  targetCount     Int?
+  source          String?
+  sortOrder       Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user     User?          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessions DhikrSession[]
+
+  @@index([userId])
+}
+
+/// A saved dhikr session. The name is snapshotted so history survives deleting a custom dhikr (dhikrId becomes null).
+model DhikrSession {
+  id              String   @id @default(uuid()) @db.Uuid
+  userId          String   @db.Uuid
+  dhikrId         String?  @db.Uuid
+  clientId        String?  @db.Uuid // idempotency key: retrying the same save never creates a duplicate
+  transliteration String
+  arabic          String?
+  count           Int
+  targetCount     Int?
+  date            DateTime @db.Date
+  completedAt     DateTime @default(now())
+
+  user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dhikr Dhikr? @relation(fields: [dhikrId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, clientId])
+  @@index([userId, date])
+  @@index([userId, completedAt])
+}
+
+model AdhkarCategory {
+  id        String @id @default(uuid()) @db.Uuid
+  key       String @unique
+  sortOrder Int    @default(0)
+
+  items AdhkarItem[]
+}
+
+model AdhkarItem {
+  id              String  @id @default(uuid()) @db.Uuid
+  slug            String  @unique
+  categoryId      String  @db.Uuid
+  title           String
+  arabic          String
+  transliteration String?
+  translation     String
+  source          String
+  repetitions     Int     @default(1)
+  sortOrder       Int     @default(0)
+  isActive        Boolean @default(true)
+
+  category    AdhkarCategory     @relation(fields: [categoryId], references: [id])
+  completions AdhkarCompletion[]
+
+  @@index([categoryId, sortOrder])
+}
+
+model AdhkarCompletion {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @db.Uuid
+  itemId      String   @db.Uuid
+  date        DateTime @db.Date
+  count       Int
+  completedAt DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  item AdhkarItem @relation(fields: [itemId], references: [id])
+
+  @@unique([userId, itemId, date])
+  @@index([userId, date])
+}
+
+model DailyHabit {
+  id           String            @id @default(uuid()) @db.Uuid
+  userId       String            @db.Uuid
+  name         String
+  description  String?
+  category     HabitCategory     @default(OTHER)
+  trackingType HabitTrackingType @default(SIMPLE)
+  targetCount  Int?
+  templateKey  String? // set for starter habits until the user renames them (used for localized names)
+  sortOrder    Int               @default(0)
+  startDate    DateTime          @db.Date
+  archivedOn   DateTime?         @db.Date
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  user    User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  records HabitRecord[]
+
+  @@index([userId, archivedOn])
+}
+
+/// Daily progress. The habit name is snapshotted so history survives permanently deleting a habit (habitId becomes null).
+model HabitRecord {
+  id           String            @id @default(uuid()) @db.Uuid
+  userId       String            @db.Uuid
+  habitId      String?           @db.Uuid
+  habitName    String
+  trackingType HabitTrackingType
+  date         DateTime          @db.Date
+  count        Int               @default(0)
+  targetCount  Int?
+  completed    Boolean           @default(false)
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  user  User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  habit DailyHabit? @relation(fields: [habitId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, habitId, date])
+  @@index([userId, date])
 }
