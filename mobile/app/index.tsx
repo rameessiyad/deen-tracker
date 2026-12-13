@@ -1,21 +1,21 @@
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, View } from "react-native";
+import { ActivityIndicator, Image, Pressable, Text, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
-import { AppText, Button, Logo, Screen } from "@/components";
 import { BRAND } from "@/constants";
-import { useI18n, useTheme } from "@/hooks";
+import { useI18n } from "@/hooks";
 import { useAuthStore } from "@/store/authStore";
 import { usePrefsStore } from "@/store/prefsStore";
 import { spacing } from "@/theme";
 
+const SPLASH_BG = "#063D2F"; // keep in sync with app.config.ts
+const GOLD = "#E2BE68";
 const MIN_SPLASH_MS = 1400;
 let splashShown = false; // after the first launch, later visits (e.g. after logout) route immediately
 
 export default function Splash() {
   const router = useRouter();
   const { t } = useI18n();
-  const { colors } = useTheme();
   const status = useAuthStore((s) => s.status);
   const hasChosenLanguage = usePrefsStore((s) => s.hasChosenLanguage);
   const [minElapsed, setMinElapsed] = useState(splashShown);
@@ -34,29 +34,29 @@ export default function Splash() {
     else if (status === "unauthenticated") router.replace(hasChosenLanguage ? "/(onboarding)/welcome" : "/(onboarding)/language");
   }, [minElapsed, status, hasChosenLanguage, router]);
 
+  // Matches the native splash (same emerald, same 200dp symbol centred) so there is no visual jump on handoff.
   return (
-    <Screen scroll={false}>
-      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: spacing.lg }}>
-        <Animated.View entering={FadeIn.duration(400)}>
-          <Logo size={104} />
-        </Animated.View>
-        <Animated.View entering={FadeIn.delay(250).duration(500)} style={{ alignItems: "center", gap: spacing.xs }}>
-          <AppText variant="title">{BRAND.appName}</AppText>
-          <AppText color="textMuted" center>
-            {t("common.tagline")}
-          </AppText>
-        </Animated.View>
-        <View style={{ height: 80, justifyContent: "center", alignItems: "center", gap: spacing.md }}>
-          {status === "offline" ? (
-            <>
-              <AppText color="danger" center>{`${t("splash.offline")}. ${t("splash.offlineHint")}`}</AppText>
-              <Button variant="secondary" label={t("common.retry")} onPress={() => void useAuthStore.getState().bootstrap()} />
-            </>
-          ) : (
-            <ActivityIndicator color={colors.primary} />
-          )}
-        </View>
+    <View style={{ flex: 1, backgroundColor: SPLASH_BG, alignItems: "center", justifyContent: "center" }}>
+      <Image source={require("../assets/splash-icon.png")} style={{ width: 200, height: 200 }} resizeMode="contain" />
+      <Animated.View entering={FadeIn.duration(500)} style={{ position: "absolute", top: "50%", marginTop: 112, alignItems: "center", gap: spacing.xs }}>
+        <Text style={{ color: "#FFFFFF", fontFamily: "serif", fontSize: 30, letterSpacing: 1.5 }}>{BRAND.appName}</Text>
+        <Text style={{ color: "rgba(255,255,255,0.65)", fontSize: 14, textAlign: "center" }}>{t("common.tagline")}</Text>
+      </Animated.View>
+      <View style={{ position: "absolute", bottom: 72, alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.xl }}>
+        {status === "offline" ? (
+          <>
+            <Text style={{ color: "#FFFFFF", textAlign: "center" }}>{`${t("splash.offline")}. ${t("splash.offlineHint")}`}</Text>
+            <Pressable
+              onPress={() => void useAuthStore.getState().bootstrap()}
+              style={{ borderColor: GOLD, borderWidth: 1, borderRadius: 999, paddingHorizontal: spacing.xl, paddingVertical: spacing.sm }}
+            >
+              <Text style={{ color: GOLD, fontWeight: "600" }}>{t("common.retry")}</Text>
+            </Pressable>
+          </>
+        ) : (
+          <ActivityIndicator color={GOLD} />
+        )}
       </View>
-    </Screen>
+    </View>
   );
 }
