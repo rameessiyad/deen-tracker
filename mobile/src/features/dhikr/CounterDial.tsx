@@ -87,7 +87,9 @@ export function CounterDial({ count, target, celebrateKey, resetKey, onTap, tapL
   return (
     <View style={{ width: size, height: size, alignItems: "center", justifyContent: "center", alignSelf: "center" }}>
       {/* soft halo */}
-      <View style={{ position: "absolute", width: size - 6, height: size - 6, borderRadius: size, backgroundColor: colors.primarySoft }} />
+      <View pointerEvents="none" style={{ position: "absolute", width: size - 6, height: size - 6, borderRadius: size, backgroundColor: colors.primarySoft }} />
+      {/* Glow is a flat translucent ring: no elevation/shadow, so it can never be drawn above the count on Android. */}
+      {count > 0 && <View pointerEvents="none" style={{ position: "absolute", width: size + 12, height: size + 12, borderRadius: size, backgroundColor: colors.primary + (isDark ? "1F" : "14") }} />}
       <Animated.View pointerEvents="none" style={[{ position: "absolute", width: size - stroke, height: size - stroke, borderRadius: size, borderWidth: 2, borderColor: colors.primary }, rippleStyle]} />
 
       <Svg width={size} height={size} style={{ position: "absolute", transform: [{ rotate: "-90deg" }] }} pointerEvents="none">

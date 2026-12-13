@@ -47,22 +47,22 @@ export function AppText({ variant = "body", color = "text", center, ltr, style, 
   );
 }
 
-type CardVariant = "default" | "raised" | "tinted" | "flat";
+type CardVariant = "default" | "raised" | "tinted" | "flat" | "glow";
 
 /**
  * Surface hierarchy: background < default < raised. In light mode depth comes from a soft shadow, in dark mode from
  * lighter layers and a visible hairline border. `tinted` is the emerald-soft highlight card, `flat` has no shadow.
  */
 export function Card({ style, children, variant = "default", ...rest }: ViewProps & { children: ReactNode; variant?: CardVariant }) {
-  const { colors, shadows, isDark } = useTheme();
-  const bg = variant === "raised" ? colors.surfaceRaised : variant === "tinted" ? colors.primarySoft : colors.surface;
-  const border = variant === "tinted" ? (isDark ? colors.primary + "55" : colors.primary + "33") : colors.border;
+  const { colors, shadows, isDark, glow } = useTheme();
+  const bg = variant === "raised" || variant === "glow" ? colors.surfaceRaised : variant === "tinted" ? colors.primarySoft : colors.surface;
+  const border = variant === "tinted" || variant === "glow" ? (isDark ? colors.primary + "66" : colors.primary + "40") : colors.border;
   return (
     <View
       {...rest}
       style={[
         { backgroundColor: bg, borderRadius: radius.lg, borderWidth: 1, borderColor: border, padding: spacing.lg },
-        variant === "raised" ? shadows.raised : variant === "flat" || variant === "tinted" ? null : shadows.card,
+        variant === "glow" ? glow : variant === "raised" ? shadows.raised : variant === "flat" || variant === "tinted" ? null : shadows.card,
         style,
       ]}
     >

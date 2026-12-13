@@ -3,7 +3,15 @@ import { ApiError, setSessionExpiredHandler } from "@/services/api";
 import { authApi, userApi } from "@/services/endpoints";
 import { tokenStorage } from "@/services/tokenStorage";
 import type { SessionPayload, User } from "@/types";
+import { cancelAllNotifications } from "@/features/notifications/scheduler";
+import { usePrayerStore } from "./prayerStore";
 import { usePrefsStore } from "./prefsStore";
+
+/** Another account must never receive this user's prayer alerts or reminders. */
+const clearUserData = () => {
+  void cancelAllNotifications();
+  usePrayerStore.getState().reset();
+};
 
 export type AuthStatus = "loading" | "authenticated" | "unauthenticated" | "offline";
 
@@ -54,11 +62,15 @@ export const useAuthStore = create<AuthState>((set) => ({
     // Best effort: revoke server-side, but always clear the device even if offline.
     if (refresh) await authApi.logout(refresh).catch(() => undefined);
     await tokenStorage.clear();
+    clearUserData();
     set({ status: "unauthenticated", user: null });
   },
 }));
 
 // Refresh token rejected mid-session: drop to the logged-out stack.
 setSessionExpiredHandler(() => {
-  if (useAuthStore.getState().status === "authenticated") useAuthStore.setState({ status: "unauthenticated", user: null });
+  if (useAuthStore.getState().status === "authenticated") {
+    clearUserData();
+    useAuthStore.setState({ status: "unauthenticated", user: null });
+  }
 });

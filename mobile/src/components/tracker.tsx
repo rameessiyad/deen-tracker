@@ -104,7 +104,7 @@ export function CheckBadge({ done, size = 34 }: { done: boolean; size?: number }
 }
 
 /** Previous / next day switcher. The next day is disabled once it would be in the future. */
-export function DateNavigator({ date, today, onPrev, onNext, onToday }: { date: string; today: string; onPrev: () => void; onNext: () => void; onToday: () => void }) {
+export function DateNavigator({ date, today, onPrev, onNext, onToday, allowFuture }: { date: string; today: string; onPrev: () => void; onNext: () => void; onToday: () => void; allowFuture?: boolean }) {
   const { t, locale, rtl } = useI18n();
   const { colors } = useTheme();
   const isToday = date === today;
@@ -123,7 +123,7 @@ export function DateNavigator({ date, today, onPrev, onNext, onToday }: { date: 
           {formatDateKey(date, locale, "dayMonth")}
         </AppText>
       </Pressable>
-      <IconButton icon={rtl ? "chevron-back" : "chevron-forward"} label={t("common.nextDay")} onPress={nav(onNext)} disabled={date >= today} />
+      <IconButton icon={rtl ? "chevron-back" : "chevron-forward"} label={t("common.nextDay")} onPress={nav(onNext)} disabled={!allowFuture && date >= today} />
     </View>
   );
 }

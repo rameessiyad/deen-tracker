@@ -5,6 +5,10 @@ import { adhkarRoutes } from "../modules/adhkar/adhkar.routes.js";
 import { dashboardRoutes } from "../modules/dashboard/dashboard.routes.js";
 import { dhikrRoutes } from "../modules/dhikr/dhikr.routes.js";
 import { habitRoutes } from "../modules/habits/habits.routes.js";
+import { locationRoutes } from "../modules/location/location.routes.js";
+import { notificationRoutes } from "../modules/notifications/notifications.routes.js";
+import { prayerRoutes } from "../modules/prayer/prayer.routes.js";
+import { reminderRoutes } from "../modules/reminders/reminders.routes.js";
 import { salahRoutes } from "../modules/salah/salah.routes.js";
 import { userRoutes } from "../modules/users/users.routes.js";
 
@@ -19,3 +23,9 @@ apiRouter.use("/dhikr", requireAuth, dhikrRoutes);
 apiRouter.use("/adhkar", requireAuth, adhkarRoutes);
 apiRouter.use("/habits", requireAuth, habitRoutes);
 apiRouter.use("/dashboard", requireAuth, dashboardRoutes);
+
+// Phase 3 + 4: location, prayer times, notification preferences and reminders.
+apiRouter.use("/location", requireAuth, locationRoutes);
+apiRouter.use("/prayer", requireAuth, prayerRoutes);
+apiRouter.use("/notifications", requireAuth, notificationRoutes);
+apiRouter.use("/reminders", requireAuth, reminderRoutes);

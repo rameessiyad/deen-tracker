@@ -5,8 +5,8 @@ import { hasTranslation } from "@/i18n";
 export function errorKey(e: unknown): string {
   if (e instanceof ApiError) {
     if (e.isNetwork) return "errors.network";
-    const key = `errors.${e.code}`;
-    return hasTranslation(key) ? key : "errors.generic";
+    for (const key of [`errors.${e.code}`, `perr.${e.code}`]) if (hasTranslation(key)) return key;
+    return "errors.generic";
   }
   return "errors.generic";
 }

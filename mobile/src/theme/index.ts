@@ -57,17 +57,17 @@ export const palettes: Record<ThemeScheme, Palette> = {
     primary: "#34C596",
     primaryPressed: "#2BA67E",
     onPrimary: "#04140D",
-    primarySoft: "#0E2B22",
-    gold: "#DDBB6A",
-    goldSoft: "#2B2512",
-    background: "#070B0A",
-    surface: "#101815",
-    surfaceAlt: "#17211D",
-    surfaceRaised: "#1D2924",
-    text: "#F2F7F4",
-    textMuted: "#A3B4AC",
-    border: "#2A3A34",
-    track: "#22312B",
+    primarySoft: "#0F3026",
+    gold: "#E3C378",
+    goldSoft: "#2E2814",
+    background: "#060908",
+    surface: "#111715",
+    surfaceAlt: "#1A2220",
+    surfaceRaised: "#212B28",
+    text: "#F4F8F6",
+    textMuted: "#AEBDB6",
+    border: "#33423C",
+    track: "#26332E",
     danger: "#F28B8B",
     dangerSoft: "#341A1B",
     success: "#34C596",
@@ -79,9 +79,9 @@ export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32, xxxl: 48
 export const radius = { sm: 10, md: 14, lg: 20, xl: 28, pill: 999 } as const;
 
 export const typography = {
-  display: { fontSize: 32, lineHeight: 40, fontWeight: "700" },
-  title: { fontSize: 24, lineHeight: 32, fontWeight: "700" },
-  heading: { fontSize: 18, lineHeight: 26, fontWeight: "600" },
+  display: { fontSize: 32, lineHeight: 40, fontWeight: "700", letterSpacing: -0.4 },
+  title: { fontSize: 24, lineHeight: 32, fontWeight: "700", letterSpacing: -0.2 },
+  heading: { fontSize: 18, lineHeight: 26, fontWeight: "600", letterSpacing: -0.1 },
   body: { fontSize: 16, lineHeight: 24, fontWeight: "400" },
   label: { fontSize: 14, lineHeight: 20, fontWeight: "600" },
   caption: { fontSize: 13, lineHeight: 18, fontWeight: "400" },
@@ -90,7 +90,7 @@ export type TypographyVariant = keyof typeof typography;
 
 /** Light mode uses soft shadows for depth; dark mode relies on lighter surface layers (shadows are invisible on near-black). */
 export function getShadows(scheme: ThemeScheme) {
-  if (scheme === "dark") return { card: {} as ViewStyle, raised: { elevation: 0 } as ViewStyle, button: {} as ViewStyle };
+  if (scheme === "dark") return { card: {} as ViewStyle, raised: { elevation: 0 } as ViewStyle, button: getGlow("dark", "soft") };
   return {
     card: Platform.select<ViewStyle>({
       ios: { shadowColor: "#0A1410", shadowOpacity: 0.06, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } },
@@ -118,6 +118,21 @@ export const shadows = {
     default: { elevation: 6 },
   })!,
 };
+
+/**
+ * Soft emerald glow for the few elements that deserve emphasis (primary buttons, the next-prayer card, the active tab,
+ * selected options). Dark mode uses a stronger, wider halo because shadows barely read on near-black.
+ */
+export function getGlow(scheme: ThemeScheme, strength: "soft" | "medium" = "medium"): ViewStyle {
+  const dark = scheme === "dark";
+  const color = dark ? "#34C596" : "#0B7358";
+  const opacity = strength === "soft" ? (dark ? 0.32 : 0.24) : dark ? 0.5 : 0.34;
+  const radiusPx = strength === "soft" ? 10 : 18;
+  return Platform.select<ViewStyle>({
+    ios: { shadowColor: color, shadowOpacity: opacity, shadowRadius: radiusPx, shadowOffset: { width: 0, height: 0 } },
+    default: { shadowColor: color, elevation: strength === "soft" ? 4 : 8 },
+  })!;
+}
 
 export const controls = { inputHeight: 54, buttonHeight: 54, maxContentWidth: 480 } as const;
 

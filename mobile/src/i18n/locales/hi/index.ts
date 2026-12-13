@@ -1,8 +1,10 @@
 import type { Translation } from "../en";
 import { deen } from "./deen";
+import { prayer } from "./prayer";
 
 const hi: Translation = {
   ...deen,
+  ...prayer,
   common: {
     continue: "जारी रखें",
     back: "वापस",

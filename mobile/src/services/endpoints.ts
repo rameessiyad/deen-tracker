@@ -17,6 +17,18 @@ import type {
   SalahStats,
   SalahStatus,
 } from "@/types/tracker";
+import type {
+  Country,
+  PrayerDay,
+  PrayerNotifSetting,
+  PrayerRange,
+  PrayerSettings,
+  PrayerSettingsPatch,
+  Place,
+  Reminder,
+  ReminderInput,
+  UserLocation,
+} from "@/types/prayer";
 import { request } from "./api";
 
 const post = <T>(url: string, data: unknown) => request<T>({ method: "POST", url, data });
@@ -80,3 +92,32 @@ export const habitsApi = {
 };
 
 export const dashboardApi = { get: (date: string) => get<Dashboard>("/dashboard", { date }) };
+
+// ───────── Phase 3 + 4: location, prayer times, notifications, reminders ─────────
+export const locationApi = {
+  get: () => get<UserLocation | null>("/location"),
+  saveAuto: (latitude: number, longitude: number, lang: string) => put<UserLocation>(`/location?lang=${lang}`, { mode: "AUTO", latitude, longitude }),
+  saveManual: (p: Place) =>
+    put<UserLocation>("/location", { mode: "MANUAL", city: p.name, region: p.region, country: p.country, countryCode: p.countryCode, latitude: p.latitude, longitude: p.longitude, timezone: p.timezone }),
+  countries: (lang: string) => get<Country[]>("/location/countries", { lang }),
+  search: (q: string, lang: string, countryCode?: string) => get<Place[]>("/location/search", { q, lang, countryCode }),
+};
+
+export const prayerApi = {
+  settings: () => get<PrayerSettings>("/prayer/settings"),
+  updateSettings: (b: PrayerSettingsPatch) => request<PrayerSettings>({ method: "PATCH", url: "/prayer/settings", data: b }),
+  day: (date: string) => get<PrayerDay & { timezone: string; location: UserLocation }>("/prayer/times", { date }),
+  range: (from: string, days: number) => get<PrayerRange>("/prayer/times/range", { from, days }),
+};
+
+export const notificationsApi = {
+  prayers: () => get<PrayerNotifSetting[]>("/notifications/prayers"),
+  updatePrayer: (prayer: string, b: Partial<Omit<PrayerNotifSetting, "prayer">>) => put<PrayerNotifSetting>(`/notifications/prayers/${prayer}`, b),
+};
+
+export const remindersApi = {
+  list: () => get<{ reminders: Reminder[] }>("/reminders"),
+  create: (b: Partial<ReminderInput>) => post<Reminder>("/reminders", b),
+  update: (id: string, b: Partial<ReminderInput>) => request<Reminder>({ method: "PATCH", url: `/reminders/${id}`, data: b }),
+  remove: (id: string) => request<{ deleted: boolean }>({ method: "DELETE", url: `/reminders/${id}` }),
+};

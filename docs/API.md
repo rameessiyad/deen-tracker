@@ -75,3 +75,22 @@ Authenticated endpoints need `Authorization: Bearer <accessToken>`. Access token
 ## Common error codes
 
 `VALIDATION_ERROR`, `INVALID_CREDENTIALS`, `INVALID_PHONE`, `EMAIL_TAKEN`, `PHONE_TAKEN`, `EMAIL_IN_USE`, `INVALID_REFRESH_TOKEN`, `INVALID_TOKEN`, `INVALID_RESET_TOKEN`, `IDENTIFIER_REQUIRED`, `FUTURE_DATE`, `INVALID_DATE`, `BUILTIN_READONLY`, `LIMIT_REACHED`, `NOT_FOUND`, `MAIL_NOT_CONFIGURED`, `GOOGLE_NOT_CONFIGURED`, `INVALID_GOOGLE_TOKEN`, `RATE_LIMITED`.
+
+## Phase 3 + 4: location, prayer times, notifications, reminders
+All routes require `Authorization: Bearer <accessToken>` and are scoped to the token's user.
+
+| Method & path | Purpose |
+|---|---|
+| `GET /location` | Saved location or `null` |
+| `PUT /location` | Save. `{mode:"AUTO",latitude,longitude}` (city + IANA zone resolved server-side) or `{mode:"MANUAL",city,region?,country?,countryCode?,latitude,longitude,timezone?}` |
+| `GET /location/search?q=&countryCode=&lang=` | City search (Open-Meteo geocoder, keyless) |
+| `GET /location/reverse?lat=&lon=&lang=` | Reverse geocode (OSM Nominatim) + IANA zone |
+| `GET /location/countries?lang=` | Localized country list |
+| `GET /prayer/settings` / `PATCH /prayer/settings` | `method`, `madhab` (SHAFI/HANAFI), `fajrAngle`, `ishaAngle`, `ishaInterval`, `adjustments{FAJR,SUNRISE,DHUHR,ASR,MAGHRIB,ISHA}` (minutes) |
+| `GET /prayer/times?date=YYYY-MM-DD` | Times for one local day at the saved location |
+| `GET /prayer/times/range?from=&days=` | Up to 31 days. Each time: `{time: ISO instant, local: "HH:mm" at the location}` |
+| `GET /notifications/prayers` / `PUT /notifications/prayers/:prayer` | Per-prayer `enabled`, `atPrayerTime`, `minutesBefore`, `sound` (DEFAULT/SILENT) |
+| `GET /reminders`, `POST /reminders`, `PATCH /reminders/:id`, `DELETE /reminders/:id` | Custom reminders (DHIKR/ADHKAR/HABIT/CUSTOM; DAILY/WEEKLY/DAYS; ISO weekdays 1=Mon..7=Sun) |
+
+Errors: `LOCATION_REQUIRED` (400), `GEOCODER_UNAVAILABLE` (502), `REMINDER_LIMIT`, `REMINDER_DAYS_INVALID` (400).
+Prayer times are computed on demand with the `adhan` library and never stored.

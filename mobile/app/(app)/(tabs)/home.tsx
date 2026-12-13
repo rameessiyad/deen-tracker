@@ -1,7 +1,8 @@
 import { useRouter, type Href } from "expo-router";
 import type { ReactNode } from "react";
 import { Pressable, View } from "react-native";
-import { AppText, Async, Card, ForwardIcon, Icon, IconTile, PressScale, ProgressRing, Reveal, Screen } from "@/components";
+import { AppText, Async, Card, ForwardIcon, Icon, IconButton, IconTile, PressScale, ProgressRing, Reveal, Screen } from "@/components";
+import { PrayerCard } from "@/features/prayer/PrayerCard";
 import { useI18n, useResource, useTheme, useToday } from "@/hooks";
 import { dashboardApi } from "@/services/endpoints";
 import { useAuthStore } from "@/store/authStore";
@@ -71,6 +72,7 @@ function Summary({ data }: { data: Dashboard }) {
   const router = useRouter();
   const { t, locale } = useI18n();
   const n = (v: number) => formatNumber(v, locale);
+  const { glowSoft: glow } = useTheme();
   const pct = (done: number, total: number) => (total > 0 ? (done / total) * 100 : 0);
   return (
     <View style={{ gap: spacing.lg }}>
@@ -99,7 +101,9 @@ function Summary({ data }: { data: Dashboard }) {
       <Reveal delay={70}>
         <PressScale label={t("home.dhikrTitle")} onPress={() => router.push("/(app)/dhikr")}>
           <Card style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
-            <IconTile name="radio-button-on" size={48} filled />
+            <View style={glow}>
+              <IconTile name="radio-button-on" size={48} filled />
+            </View>
             <View style={{ flex: 1 }}>
               <AppText variant="label" color="textMuted">
                 {t("home.dhikrTitle")} · {t("home.dhikrToday")}
@@ -162,6 +166,7 @@ export default function Home() {
           {t("home.greeting", { name: firstName })}
         </AppText>
       </View>
+      <IconButton icon="notifications-outline" label={t("reminders.title")} onPress={() => router.push("/(app)/notifications")} />
       <Pressable accessibilityRole="button" accessibilityLabel={t("profile.title")} onPress={() => router.push("/(app)/(tabs)/profile")} style={{ width: 46, height: 46, borderRadius: radius.pill, backgroundColor: colors.primarySoft, borderWidth: 1.5, borderColor: colors.gold, alignItems: "center", justifyContent: "center" }}>
         <AppText variant="heading" color="primary">
           {initial}
@@ -174,6 +179,9 @@ export default function Home() {
     <Screen bottomInset={false}>
       <View style={{ gap: spacing.xl, paddingTop: spacing.lg }}>
         {header}
+        <Reveal>
+          <PrayerCard />
+        </Reveal>
         <Async res={res}>{(data) => <Summary data={data} />}</Async>
       </View>
     </Screen>

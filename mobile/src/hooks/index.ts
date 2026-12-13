@@ -3,7 +3,7 @@ import { useColorScheme } from "react-native";
 import { getLanguageMeta, translate } from "@/i18n";
 import { usePrefsStore } from "@/store/prefsStore";
 import { useReducedMotion } from "react-native-reanimated";
-import { getShadows, palettes, type ThemeScheme } from "@/theme";
+import { getGlow, getShadows, palettes, type ThemeScheme } from "@/theme";
 
 export function useI18n() {
   const language = usePrefsStore((s) => s.language);
@@ -16,7 +16,7 @@ export function useTheme() {
   const system = useColorScheme();
   const mode = usePrefsStore((s) => s.themeMode);
   const scheme: ThemeScheme = mode === "SYSTEM" ? (system === "dark" ? "dark" : "light") : mode === "DARK" ? "dark" : "light";
-  return useMemo(() => ({ scheme, isDark: scheme === "dark", colors: palettes[scheme], shadows: getShadows(scheme) }), [scheme]);
+  return useMemo(() => ({ scheme, isDark: scheme === "dark", colors: palettes[scheme], shadows: getShadows(scheme), glow: getGlow(scheme, "medium"), glowSoft: getGlow(scheme, "soft") }), [scheme]);
 }
 
 export { useResource } from "./useResource";

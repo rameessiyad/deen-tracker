@@ -42,6 +42,11 @@ model User {
   adhkarCompletions AdhkarCompletion[]
   habits            DailyHabit[]
   habitRecords      HabitRecord[]
+
+  location            UserLocation?
+  prayerSettings      PrayerSettings?
+  prayerNotifications PrayerNotificationSetting[]
+  reminders           CustomReminder[]
 }
 
 model UserSettings {
@@ -151,8 +156,9 @@ model Dhikr {
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
-  user     User?          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  sessions DhikrSession[]
+  user      User?            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessions  DhikrSession[]
+  reminders CustomReminder[]
 
   @@index([userId])
 }
@@ -236,8 +242,9 @@ model DailyHabit {
   createdAt    DateTime          @default(now())
   updatedAt    DateTime          @updatedAt
 
-  user    User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  records HabitRecord[]
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  records   HabitRecord[]
+  reminders CustomReminder[]
 
   @@index([userId, archivedOn])
 }
@@ -261,4 +268,132 @@ model HabitRecord {
 
   @@unique([userId, habitId, date])
   @@index([userId, date])
+}
+
+// ───────────────── Phase 3 + 4: prayer times, location, reminders ─────────────────
+// Prayer times are always computed on demand from these settings; they are never stored.
+
+enum LocationMode {
+  AUTO
+  MANUAL
+}
+
+enum CalcMethod {
+  MUSLIM_WORLD_LEAGUE
+  EGYPTIAN
+  KARACHI
+  UMM_AL_QURA
+  DUBAI
+  MOONSIGHTING_COMMITTEE
+  NORTH_AMERICA
+  KUWAIT
+  QATAR
+  SINGAPORE
+  TURKEY
+  TEHRAN
+}
+
+enum Madhab {
+  SHAFI
+  HANAFI
+}
+
+enum NotificationSound {
+  DEFAULT
+  SILENT
+}
+
+enum ReminderType {
+  DHIKR
+  ADHKAR
+  HABIT
+  CUSTOM
+}
+
+enum ReminderRecurrence {
+  DAILY
+  WEEKLY
+  DAYS
+}
+
+model UserLocation {
+  id          String       @id @default(uuid()) @db.Uuid
+  userId      String       @unique @db.Uuid
+  mode        LocationMode
+  latitude    Decimal      @db.Decimal(9, 6)
+  longitude   Decimal      @db.Decimal(9, 6)
+  city        String?
+  region      String?
+  country     String?
+  countryCode String?
+  /// IANA time zone name, e.g. "Asia/Kolkata".
+  timezone    String
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model PrayerSettings {
+  id           String     @id @default(uuid()) @db.Uuid
+  userId       String     @unique @db.Uuid
+  method       CalcMethod @default(MUSLIM_WORLD_LEAGUE)
+  madhab       Madhab     @default(SHAFI)
+  /// Optional overrides of the method's own angles / Isha interval (null = use the method default).
+  fajrAngle    Float?
+  ishaAngle    Float?
+  ishaInterval Int?
+  /// Manual per-prayer corrections in minutes.
+  adjFajr      Int        @default(0)
+  adjSunrise   Int        @default(0)
+  adjDhuhr     Int        @default(0)
+  adjAsr       Int        @default(0)
+  adjMaghrib   Int        @default(0)
+  adjIsha      Int        @default(0)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model PrayerNotificationSetting {
+  id            String            @id @default(uuid()) @db.Uuid
+  userId        String            @db.Uuid
+  prayer        Prayer
+  enabled       Boolean           @default(false)
+  atPrayerTime  Boolean           @default(true)
+  /// Extra heads-up this many minutes before the prayer (null = none).
+  minutesBefore Int?
+  sound         NotificationSound @default(DEFAULT)
+  updatedAt     DateTime          @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, prayer])
+}
+
+model CustomReminder {
+  id             String             @id @default(uuid()) @db.Uuid
+  userId         String             @db.Uuid
+  type           ReminderType
+  title          String
+  description    String?
+  /// Local wall-clock time in the user's selected location, "HH:mm".
+  timeOfDay      String
+  recurrence     ReminderRecurrence @default(DAILY)
+  /// ISO weekdays, 1 = Monday ... 7 = Sunday. Used by WEEKLY and DAYS.
+  weekdays       Int[]
+  enabled        Boolean            @default(true)
+  dhikrId        String?            @db.Uuid
+  habitId        String?            @db.Uuid
+  adhkarCategory String?
+  targetCount    Int?
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  user  User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dhikr Dhikr?      @relation(fields: [dhikrId], references: [id], onDelete: SetNull)
+  habit DailyHabit? @relation(fields: [habitId], references: [id], onDelete: SetNull)
+
+  @@index([userId, enabled])
 }

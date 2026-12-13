@@ -3,12 +3,14 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { configureNotificationHandler } from "@/features/notifications/scheduler";
 import { useTheme } from "@/hooks";
 import { useStackOptions } from "@/hooks/useStackOptions";
 import { useAuthStore } from "@/store/authStore";
 import { usePrefsStore } from "@/store/prefsStore";
 
 // Keep the native splash up until preferences are restored and the first JS frame is committed.
+configureNotificationHandler();
 void SplashScreen.preventAutoHideAsync();
 SplashScreen.setOptions({ duration: 250, fade: true });
 
