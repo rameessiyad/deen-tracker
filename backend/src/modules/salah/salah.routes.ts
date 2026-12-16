@@ -17,5 +17,5 @@ salahRoutes.get("/history", async (req, res) => {
 });
 salahRoutes.put("/:date/:prayer", validate(s.setStatusBody), async (req, res) => {
   const p = s.prayerParams.parse(req.params);
-  ok(res, await s.setStatus(req.userId!, p.date, p.prayer, req.body.status));
+  ok(res, await s.setStatus(req.userId!, p.date, p.prayer, req.body));
 });

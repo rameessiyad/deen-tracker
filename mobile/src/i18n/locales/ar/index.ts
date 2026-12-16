@@ -1,10 +1,13 @@
 import type { Translation } from "../en";
 import { deen } from "./deen";
 import { prayer } from "./prayer";
+// Not yet translated: shows English until a localized Phase 5 file replaces this.
+import { phase5 } from "../en/phase5";
 
 const ar: Translation = {
   ...deen,
   ...prayer,
+  ...phase5,
   common: {
     continue: "متابعة",
     back: "رجوع",

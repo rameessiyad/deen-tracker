@@ -10,6 +10,7 @@ import { notificationRoutes } from "../modules/notifications/notifications.route
 import { prayerRoutes } from "../modules/prayer/prayer.routes.js";
 import { reminderRoutes } from "../modules/reminders/reminders.routes.js";
 import { salahRoutes } from "../modules/salah/salah.routes.js";
+import { statsRoutes } from "../modules/stats/stats.routes.js";
 import { userRoutes } from "../modules/users/users.routes.js";
 
 export const apiRouter = Router();
@@ -23,6 +24,7 @@ apiRouter.use("/dhikr", requireAuth, dhikrRoutes);
 apiRouter.use("/adhkar", requireAuth, adhkarRoutes);
 apiRouter.use("/habits", requireAuth, habitRoutes);
 apiRouter.use("/dashboard", requireAuth, dashboardRoutes);
+apiRouter.use("/stats", requireAuth, statsRoutes);
 
 // Phase 3 + 4: location, prayer times, notification preferences and reminders.
 apiRouter.use("/location", requireAuth, locationRoutes);

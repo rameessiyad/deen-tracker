@@ -12,6 +12,11 @@ enum AuthProvider {
   GOOGLE
 }
 
+enum Gender {
+  MALE
+  FEMALE
+}
+
 enum Theme {
   SYSTEM
   LIGHT
@@ -29,6 +34,8 @@ model User {
   authProvider    AuthProvider
   googleId        String?      @unique
   isEmailVerified Boolean      @default(false)
+  /// Private profile field. Null until the user completes profile setup (existing users are asked once).
+  gender          Gender?
   createdAt       DateTime     @default(now())
   updatedAt       DateTime     @updatedAt
 
@@ -125,12 +132,25 @@ enum HabitTrackingType {
   COUNT
 }
 
+enum SalahPlace {
+  MASJID
+  HOME
+}
+
+enum SalahManner {
+  JAMAAH
+  SOLO
+}
+
 model SalahRecord {
   id        String      @id @default(uuid()) @db.Uuid
   userId    String      @db.Uuid
   date      DateTime    @db.Date
   prayer    Prayer
   status    SalahStatus
+  /// Optional details, only recorded for COMPLETED prayers of male users. Each is independent and may be null.
+  place     SalahPlace?
+  manner    SalahManner?
   createdAt DateTime    @default(now())
   updatedAt DateTime    @updatedAt
 
@@ -339,6 +359,8 @@ model PrayerSettings {
   userId       String     @unique @db.Uuid
   method       CalcMethod @default(MUSLIM_WORLD_LEAGUE)
   madhab       Madhab     @default(SHAFI)
+  /// Set when the user explicitly chose a madhab. Null = never chosen (the stored value is just the default).
+  madhabSetAt  DateTime?
   /// Optional overrides of the method's own angles / Isha interval (null = use the method default).
   fajrAngle    Float?
   ishaAngle    Float?

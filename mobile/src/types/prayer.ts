@@ -42,6 +42,7 @@ export type Madhab = "SHAFI" | "HANAFI";
 export interface PrayerSettings {
   method: CalcMethod;
   madhab: Madhab;
+  madhabSet: boolean;
   fajrAngle: number | null;
   ishaAngle: number | null;
   ishaInterval: number | null;

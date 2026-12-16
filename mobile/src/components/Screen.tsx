@@ -15,10 +15,12 @@ interface ScreenProps {
   /** Top/bottom safe-area edges to respect; tab screens leave the bottom to the tab bar. */
   bottomInset?: boolean;
   padded?: boolean;
+  /** Decorative layer drawn behind the content, from the very top of the screen. */
+  backdrop?: ReactNode;
 }
 
 /** Page shell: safe area, themed background, RTL direction, keyboard handling and a max content width on large screens. */
-export function Screen({ children, scroll = true, title, back, bottomInset = true, padded = true }: ScreenProps) {
+export function Screen({ children, scroll = true, title, back, bottomInset = true, padded = true, backdrop }: ScreenProps) {
   const { colors } = useTheme();
   const { rtl, t } = useI18n();
   const router = useRouter();
@@ -51,6 +53,7 @@ export function Screen({ children, scroll = true, title, back, bottomInset = tru
 
   return (
     <SafeAreaView edges={bottomInset ? ["top", "bottom"] : ["top"]} style={{ flex: 1, backgroundColor: colors.background, direction: rtl ? "rtl" : "ltr" }}>
+      {backdrop}
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         {scroll ? (
           <ScrollView contentContainerStyle={{ flexGrow: 1, paddingBottom: spacing.xxl }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>

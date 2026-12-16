@@ -36,7 +36,7 @@ Authenticated endpoints need `Authorization: Bearer <accessToken>`. Access token
 | Method | Path | Notes |
 |---|---|---|
 | GET | `/salah/day?date=` | Five prayers with `PENDING` / `COMPLETED` / `MISSED`, counts and percent. |
-| PUT | `/salah/:date/:prayer` | Body `{ status }`. `prayer` is `FAJR DHUHR ASR MAGHRIB ISHA`. `PENDING` deletes the row; unique per user/date/prayer, so saves are idempotent. |
+| PUT | `/salah/:date/:prayer` | Body `{ status, place?, manner? }` (`place` `MASJID`/`HOME`, `manner` `JAMAAH`/`SOLO`; omit = keep, `null` = clear; stored only for COMPLETED prayers of male users). `prayer` is `FAJR DHUHR ASR MAGHRIB ISHA`. `PENDING` deletes the row; unique per user/date/prayer, so saves are idempotent. |
 | GET | `/salah/stats?date=` | `day`, `week` (7 days ending on `date`), `month` (calendar month, percent counts days up to `date`), `overall` (since first record). |
 | GET | `/salah/history?before=&limit=` | Previous days, newest first (limit <= 31). |
 
@@ -70,6 +70,10 @@ Authenticated endpoints need `Authorization: Bearer <accessToken>`. Access token
 | GET | `/habits/history?before=&limit=` | Days with progress: `{ date, completed, total, percent }`. |
 
 ### Dashboard
+`GET /stats?date=&days=7..90` returns Salah (completed/missed, daily series, male-only Jama'ah/Masjid breakdown), Dhikr (totals, daily, top, target progress) and Habit (daily completion, consistency) statistics for the days ending on `date`.
+
+`PATCH /users/me` also accepts `gender` (`MALE`/`FEMALE`, private; returned only to its owner along with `madhabSet`).
+
 `GET /dashboard?date=` returns `{ date, salah, dhikr, adhkar, habits }` summaries for the day in one request.
 
 ## Common error codes

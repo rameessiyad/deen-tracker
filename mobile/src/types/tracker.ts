@@ -2,9 +2,19 @@ export type Prayer = "FAJR" | "DHUHR" | "ASR" | "MAGHRIB" | "ISHA";
 export const PRAYERS: Prayer[] = ["FAJR", "DHUHR", "ASR", "MAGHRIB", "ISHA"];
 export type SalahStatus = "PENDING" | "COMPLETED" | "MISSED";
 
+export type SalahPlace = "MASJID" | "HOME";
+export type SalahManner = "JAMAAH" | "SOLO";
+export interface SalahDayPrayer {
+  prayer: Prayer;
+  status: SalahStatus;
+  place?: SalahPlace | null;
+  manner?: SalahManner | null;
+}
 export interface SalahDay {
   date: string;
-  prayers: { prayer: Prayer; status: SalahStatus }[];
+  prayers: SalahDayPrayer[];
+  /** The user's own profile gender (private); decides whether the completion sheet is shown. */
+  gender?: "MALE" | "FEMALE" | null;
   completed: number;
   missed: number;
   total: number;
@@ -118,4 +128,38 @@ export interface Dashboard {
   dhikr: { totalCount: number; sessionCount: number };
   adhkar: { completed: number; total: number };
   habits: { completed: number; total: number; percent: number };
+}
+
+export interface StatsOverview {
+  from: string;
+  to: string;
+  days: number;
+  salah: {
+    completed: number;
+    missed: number;
+    pending: number;
+    total: number;
+    percent: number;
+    daily: SalahDayCount[];
+    details: { place: { MASJID: number; HOME: number; unspecified: number }; manner: { JAMAAH: number; SOLO: number; unspecified: number } } | null;
+  };
+  dhikr: {
+    allTimeCount: number;
+    allTimeSessions: number;
+    rangeCount: number;
+    todayCount: number;
+    dailyAverage: number;
+    daily: { date: string; count: number }[];
+    top: { name: string; count: number; sessions: number }[];
+    target: { sessionsWithTarget: number; reached: number; percent: number };
+  };
+  habits: {
+    completed: number;
+    total: number;
+    percent: number;
+    todayPercent: number;
+    consistencyPercent: number;
+    perfectDays: number;
+    daily: { date: string; completed: number; total: number; percent: number }[];
+  };
 }

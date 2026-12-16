@@ -29,6 +29,7 @@ export function publicSettings(s: PrayerSettings | null) {
   return {
     method,
     madhab: s?.madhab ?? "SHAFI",
+    madhabSet: !!s?.madhabSetAt,
     fajrAngle: s?.fajrAngle ?? null,
     ishaAngle: s?.ishaAngle ?? null,
     ishaInterval: s?.ishaInterval ?? null,
@@ -46,7 +47,7 @@ export async function updateSettings(userId: string, b: z.infer<typeof updateSet
   const a = b.adjustments ?? {};
   const data = {
     ...(b.method && { method: b.method }),
-    ...(b.madhab && { madhab: b.madhab }),
+    ...(b.madhab && { madhab: b.madhab, madhabSetAt: new Date() }),
     ...(b.fajrAngle !== undefined && { fajrAngle: b.fajrAngle }),
     ...(b.ishaAngle !== undefined && { ishaAngle: b.ishaAngle }),
     ...(b.ishaInterval !== undefined && { ishaInterval: b.ishaInterval }),

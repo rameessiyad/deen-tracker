@@ -4,10 +4,11 @@ import { Pressable, View } from "react-native";
 import Animated, { interpolateColor, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { AppText, Async, Banner, Button, Card, DateNavigator, Divider, ForwardIcon, Icon, IconTile, Pill, ProgressRing, Reveal, SavedNote, Screen, SectionTitle, type IconName } from "@/components";
 import { useI18n, useResource, useSavedFlash, useSelectedDate, useTheme, useToday } from "@/hooks";
+import { SalahDetailSheet, type SalahDetails } from "@/features/salah/DetailSheet";
 import { salahApi } from "@/services/endpoints";
 import { motion, radius, spacing } from "@/theme";
 import { haptic } from "@/utils/haptics";
-import { PRAYERS, type Prayer, type SalahDay, type SalahHistory, type SalahStatus } from "@/types/tracker";
+import { PRAYERS, type Prayer, type SalahDay, type SalahHistory, type SalahDayPrayer, type SalahStatus } from "@/types/tracker";
 import { formatDateKey } from "@/utils/date";
 import { errorKey } from "@/utils/errors";
 import { formatNumber } from "@/utils/format";
@@ -42,7 +43,8 @@ function StatusButton({ kind, active, label, onPress, disabled }: { kind: "COMPL
 }
 
 /** One prayer. The row tint animates between pending / prayed / missed. */
-function PrayerRow({ prayer, status, busy, onChoose }: { prayer: Prayer; status: SalahStatus; busy: boolean; onChoose: (s: "COMPLETED" | "MISSED") => void }) {
+function PrayerRow({ item, busy, male, onChoose, onEditDetails }: { item: SalahDayPrayer; busy: boolean; male: boolean; onChoose: (s: "COMPLETED" | "MISSED") => void; onEditDetails: () => void }) {
+  const { prayer, status } = item;
   const { t } = useI18n();
   const { colors } = useTheme();
   const name = t(`salah.prayers.${prayer}`);
@@ -59,7 +61,17 @@ function PrayerRow({ prayer, status, busy, onChoose }: { prayer: Prayer; status:
       <IconTile name={PRAYER_ICONS[prayer]} size={44} tone={status === "COMPLETED" ? "primary" : status === "MISSED" ? "danger" : "muted"} />
       <View style={{ flex: 1, gap: 4, alignItems: "flex-start" }}>
         <AppText variant="heading">{name}</AppText>
-        <Pill label={t(`salah.status.${status}`)} tone={status === "COMPLETED" ? "primary" : status === "MISSED" ? "danger" : "muted"} />
+        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.xs }}>
+          <Pill label={t(`salah.status.${status}`)} tone={status === "COMPLETED" ? "primary" : status === "MISSED" ? "danger" : "muted"} />
+          {male && status === "COMPLETED" && (
+            <Pressable accessibilityRole="button" accessibilityLabel={t("salahDetail.edit")} onPress={onEditDetails} hitSlop={8} style={{ flexDirection: "row", alignItems: "center", gap: 4, minHeight: 28 }}>
+              <AppText variant="caption" color="primary">
+                {item.place || item.manner ? [item.place && t(`salahDetail.${item.place}`), item.manner && t(`salahDetail.${item.manner}`)].filter(Boolean).join(" · ") : t("salahDetail.addDetails")}
+              </AppText>
+              <Icon name="create-outline" size={14} color="primary" />
+            </Pressable>
+          )}
+        </View>
       </View>
       <StatusButton kind="MISSED" active={status === "MISSED"} label={t("salah.markMissed", { prayer: name })} onPress={() => onChoose("MISSED")} disabled={busy} />
       <StatusButton kind="COMPLETED" active={status === "COMPLETED"} label={t("salah.markPrayed", { prayer: name })} onPress={() => onChoose("COMPLETED")} disabled={busy} />
@@ -136,33 +148,43 @@ export default function SalahScreen() {
   const [busy, setBusy] = useState<Prayer | null>(null);
   const [historyKey, setHistoryKey] = useState(0);
   const inFlight = useRef(new Set<Prayer>());
+  const [sheet, setSheet] = useState<{ prayer: Prayer; mode: "new" | "edit" } | null>(null);
 
   useEffect(() => setError(null), [nav.date]);
 
-  /** Optimistic: the tap shows instantly and rolls back if the server rejects it. Tapping the active state clears it to pending. */
-  const choose = async (prayer: Prayer, target: Exclude<SalahStatus, "PENDING">) => {
+  /** Optimistic: the change shows instantly and rolls back if the server rejects it. */
+  const apply = async (prayer: Prayer, status: SalahStatus, details?: SalahDetails) => {
     const day = res.data;
     if (!day || inFlight.current.has(prayer)) return;
-    const current = day.prayers.find((p) => p.prayer === prayer)!.status;
-    const status: SalahStatus = current === target ? "PENDING" : target;
+    const before = day.prayers.find((p) => p.prayer === prayer)!;
     if (status === "COMPLETED") haptic.success();
     else haptic.tap();
     inFlight.current.add(prayer);
     setBusy(prayer);
     setError(null);
     const date = nav.date;
-    res.setData((d) => recount({ ...d, prayers: d.prayers.map((p) => (p.prayer === prayer ? { ...p, status } : p)) }));
+    const next: SalahDayPrayer = { prayer, status, place: status === "COMPLETED" ? (details ? details.place : before.place) : null, manner: status === "COMPLETED" ? (details ? details.manner : before.manner) : null };
+    res.setData((d) => recount({ ...d, prayers: d.prayers.map((p) => (p.prayer === prayer ? next : p)) }));
     try {
-      await salahApi.setStatus(date, prayer, status);
+      await salahApi.setStatus(date, prayer, status, details && status === "COMPLETED" ? details : undefined);
       flash();
       setHistoryKey((k) => k + 1);
     } catch (e) {
-      res.setData((d) => recount({ ...d, prayers: d.prayers.map((p) => (p.prayer === prayer ? { ...p, status: current } : p)) }));
+      res.setData((d) => recount({ ...d, prayers: d.prayers.map((p) => (p.prayer === prayer ? before : p)) }));
       setError(errorKey(e));
     } finally {
       inFlight.current.delete(prayer);
       setBusy(null);
     }
+  };
+
+  /** Tapping the active state clears it to pending. Male users get the details sheet when marking a prayer as prayed. */
+  const choose = (prayer: Prayer, target: Exclude<SalahStatus, "PENDING">) => {
+    const day = res.data;
+    if (!day) return;
+    const current = day.prayers.find((p) => p.prayer === prayer)!.status;
+    if (target === "COMPLETED" && current !== "COMPLETED" && day.gender === "MALE") return setSheet({ prayer, mode: "new" });
+    void apply(prayer, current === target ? "PENDING" : target);
   };
 
   return (
@@ -190,7 +212,7 @@ export default function SalahScreen() {
               <View style={{ gap: spacing.sm }}>
                 {PRAYERS.map((prayer, i) => (
                   <Reveal key={prayer} delay={60 + i * 45}>
-                    <PrayerRow prayer={prayer} status={day.prayers.find((p) => p.prayer === prayer)!.status} busy={busy === prayer} onChoose={(st) => void choose(prayer, st)} />
+                    <PrayerRow item={day.prayers.find((p) => p.prayer === prayer)!} male={day.gender === "MALE"} busy={busy === prayer} onChoose={(st) => choose(prayer, st)} onEditDetails={() => setSheet({ prayer, mode: "edit" })} />
                   </Reveal>
                 ))}
               </View>
@@ -198,6 +220,18 @@ export default function SalahScreen() {
           )}
         </Async>
         <Button variant="secondary" icon="stats-chart-outline" label={t("salah.statistics")} onPress={() => router.push("/(app)/salah/stats")} />
+        <SalahDetailSheet
+          visible={!!sheet}
+          mode={sheet?.mode ?? "new"}
+          prayerName={sheet ? t(`salah.prayers.${sheet.prayer}`) : ""}
+          initial={{ place: res.data?.prayers.find((p) => p.prayer === sheet?.prayer)?.place ?? null, manner: res.data?.prayers.find((p) => p.prayer === sheet?.prayer)?.manner ?? null }}
+          onClose={() => setSheet(null)}
+          onConfirm={(d) => {
+            const s = sheet;
+            setSheet(null);
+            if (s) void apply(s.prayer, "COMPLETED", d);
+          }}
+        />
         <Recent date={nav.date} refreshKey={historyKey} onSelect={nav.setDate} />
       </View>
     </Screen>

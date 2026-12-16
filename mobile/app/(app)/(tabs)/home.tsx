@@ -2,6 +2,7 @@ import { useRouter, type Href } from "expo-router";
 import type { ReactNode } from "react";
 import { Pressable, View } from "react-native";
 import { AppText, Async, Card, ForwardIcon, Icon, IconButton, IconTile, PressScale, ProgressRing, Reveal, Screen } from "@/components";
+import { HeaderBackdrop } from "@/features/home/HeaderBackdrop";
 import { PrayerCard } from "@/features/prayer/PrayerCard";
 import { useI18n, useResource, useTheme, useToday } from "@/hooks";
 import { dashboardApi } from "@/services/endpoints";
@@ -142,6 +143,19 @@ function Summary({ data }: { data: Dashboard }) {
           href="/(app)/habits"
         />
       </Reveal>
+
+      <Reveal delay={200}>
+        <PressScale label={t("stats.open")} onPress={() => router.push("/(app)/stats")}>
+          <Card style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
+            <IconTile name="stats-chart" size={40} tone="gold" />
+            <View style={{ flex: 1 }}>
+              <AppText variant="label">{t("stats.open")}</AppText>
+              <AppText variant="caption" color="textMuted">{t("stats.openHint")}</AppText>
+            </View>
+            <ForwardIcon />
+          </Card>
+        </PressScale>
+      </Reveal>
     </View>
   );
 }
@@ -176,7 +190,7 @@ export default function Home() {
   );
 
   return (
-    <Screen bottomInset={false}>
+    <Screen bottomInset={false} backdrop={<HeaderBackdrop />}>
       <View style={{ gap: spacing.xl, paddingTop: spacing.lg }}>
         {header}
         <Reveal>

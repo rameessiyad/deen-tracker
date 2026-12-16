@@ -6,12 +6,15 @@ import { AppText, Async, Banner, Button, Card, Chip, Divider, Icon, LinkRow, Rev
 import { useNotificationPermission } from "@/features/notifications/Sync";
 import { ensureChannels, requestReschedule } from "@/features/notifications/scheduler";
 import { useI18n, useResource, useTheme } from "@/hooks";
-import { notificationsApi } from "@/services/endpoints";
+import { translate } from "@/i18n";
+import { buildPlan } from "@/features/notifications/plan";
+import { useNow } from "@/features/prayer/hooks";
+import { notificationsApi, remindersApi } from "@/services/endpoints";
 import { usePrayerStore } from "@/store/prayerStore";
 import { radius, spacing } from "@/theme";
 import type { PrayerNotifSetting } from "@/types/prayer";
 import { formatNumber } from "@/utils/format";
-import { formatClock } from "@/utils/zoned";
+import { dateKeyIn, formatClock, formatCountdown } from "@/utils/zoned";
 
 const BEFORE_OPTIONS = [null, 5, 10, 15, 30, 45, 60];
 
@@ -43,6 +46,31 @@ function PermissionCard() {
         )}
       </Card>
     </Reveal>
+  );
+}
+
+/** The soonest alert that will actually fire, computed with the same planner the scheduler uses. */
+function NextReminder({ prefs }: { prefs: PrayerNotifSetting[] }) {
+  const { t, locale, language } = useI18n();
+  const { state } = useNotificationPermission();
+  const days = usePrayerStore((s) => s.days);
+  const location = usePrayerStore((s) => s.location);
+  const reminders = useResource(() => remindersApi.list(), []);
+  const now = useNow(30_000);
+  const tz = location?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const next = buildPlan({ now, timezone: tz, today: dateKeyIn(now, tz), horizonDays: 2, days, city: location?.city ?? null, prayerPrefs: prefs, reminders: reminders.data?.reminders ?? [], cap: 1, t: (k, p) => translate(language, k, p) })[0];
+  const active = state === "granted" && !!next;
+  const time = next ? new Intl.DateTimeFormat(locale, { timeZone: tz, hour: "numeric", minute: "2-digit", weekday: dateKeyIn(next.at, tz) === dateKeyIn(now, tz) ? undefined : "short" }).format(next.at) : "";
+  const left = next ? formatCountdown(next.at - now).replace(/\d/g, (d) => formatNumber(Number(d), locale)) : "";
+  return (
+    <Card variant={active ? "glow" : "default"} style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
+      <Icon name={active ? "alarm" : "alarm-outline"} size={26} color={active ? "primary" : "textMuted"} />
+      <View style={{ flex: 1, gap: 2 }}>
+        <AppText variant="caption" color="textMuted">{t("alarm.next")}</AppText>
+        <AppText variant="heading" numberOfLines={2}>{active ? next.title : t("alarm.none")}</AppText>
+        <AppText variant="caption" color="textMuted">{active ? `${`${t("alarm.inTime", { time: left })} · ${time}`}` : t("alarm.noneBody")}</AppText>
+      </View>
+    </Card>
   );
 }
 
@@ -131,6 +159,7 @@ export default function NotificationsScreen() {
           <Async res={res}>
             {(list) => (
               <View style={{ gap: spacing.md }}>
+                <NextReminder prefs={list} />
                 {list.map((p) => (
                   <PrayerPref key={p.prayer} pref={p} time={today?.[p.prayer].local} onChange={(patch) => change(p.prayer, patch)} />
                 ))}

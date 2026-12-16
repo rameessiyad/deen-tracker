@@ -1,9 +1,11 @@
 import { deen } from "./deen";
+import { phase5 } from "./phase5";
 import { prayer } from "./prayer";
 
 const en = {
   ...deen,
   ...prayer,
+  ...phase5,
   common: {
     continue: "Continue",
     back: "Back",

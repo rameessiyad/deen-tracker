@@ -1,4 +1,4 @@
-import type { PhoneInput, RemoteSettings, SessionPayload, User } from "@/types";
+import type { Gender, PhoneInput, RemoteSettings, SessionPayload, User } from "@/types";
 import type {
   AdhkarCategoryKey,
   AdhkarCategorySummary,
@@ -14,7 +14,10 @@ import type {
   Prayer,
   SalahDay,
   SalahHistory,
+  SalahManner,
+  SalahPlace,
   SalahStats,
+  StatsOverview,
   SalahStatus,
 } from "@/types/tracker";
 import type {
@@ -45,7 +48,7 @@ export const authApi = {
 
 export const userApi = {
   me: () => request<{ user: User; settings: RemoteSettings | null }>({ method: "GET", url: "/users/me" }),
-  updateMe: (b: { fullName?: string; email?: string | null }) => request<User>({ method: "PATCH", url: "/users/me", data: b }),
+  updateMe: (b: { fullName?: string; email?: string | null; gender?: Gender }) => request<User>({ method: "PATCH", url: "/users/me", data: b }),
   updateSettings: (b: Partial<RemoteSettings>) => request<RemoteSettings>({ method: "PATCH", url: "/users/settings", data: b }),
 };
 
@@ -55,7 +58,8 @@ const put = <T>(url: string, data: unknown) => request<T>({ method: "PUT", url, 
 
 export const salahApi = {
   day: (date: string) => get<SalahDay>("/salah/day", { date }),
-  setStatus: (date: string, prayer: Prayer, status: SalahStatus) => put<SalahDay>(`/salah/${date}/${prayer}`, { status }),
+  setStatus: (date: string, prayer: Prayer, status: SalahStatus, details?: { place?: SalahPlace | null; manner?: SalahManner | null }) =>
+    put<SalahDay>(`/salah/${date}/${prayer}`, { status, ...details }),
   stats: (date: string) => get<SalahStats>("/salah/stats", { date }),
   history: (before: string, limit = 14) => get<SalahHistory>("/salah/history", { before, limit }),
 };
@@ -90,6 +94,8 @@ export const habitsApi = {
   saveProgress: (id: string, b: { date: string; completed?: boolean; count?: number }) =>
     put<{ habitId: string; date: string; count: number; completed: boolean }>(`/habits/${id}/progress`, b),
 };
+
+export const statsApi = { overview: (date: string, days: number) => get<StatsOverview>("/stats", { date, days }) };
 
 export const dashboardApi = { get: (date: string) => get<Dashboard>("/dashboard", { date }) };
 

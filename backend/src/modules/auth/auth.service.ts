@@ -29,7 +29,7 @@ async function issueTokens(userId: string) {
 }
 
 async function session(userId: string) {
-  const user = await prisma.user.findUniqueOrThrow({ where: { id: userId }, include: { settings: true } });
+  const user = await prisma.user.findUniqueOrThrow({ where: { id: userId }, include: { settings: true, prayerSettings: true } });
   return {
     user: publicUser(user),
     settings: user.settings ? publicSettings(user.settings) : null,

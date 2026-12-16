@@ -8,33 +8,53 @@ type Status = "PENDING" | "COMPLETED" | "MISSED";
 
 export const dateQuery = z.object({ date: dateKeySchema });
 export const prayerParams = z.object({ date: dateKeySchema, prayer: z.enum(PRAYERS) });
-export const setStatusBody = z.object({ status: z.enum(["PENDING", "COMPLETED", "MISSED"]) });
+/** place / manner: omit = keep what is saved, null = clear. They only apply to COMPLETED prayers of male users. */
+export const setStatusBody = z.object({
+  status: z.enum(["PENDING", "COMPLETED", "MISSED"]),
+  place: z.enum(["MASJID", "HOME"]).nullable().optional(),
+  manner: z.enum(["JAMAAH", "SOLO"]).nullable().optional(),
+});
+type Place = "MASJID" | "HOME";
+type Manner = "JAMAAH" | "SOLO";
 export const historyQuery = z.object({ before: dateKeySchema.optional(), limit: z.coerce.number().int().min(1).max(31).default(14) });
 
 export async function getDay(userId: string, date: string) {
-  const rows = await prisma.salahRecord.findMany({ where: { userId, date: toDbDate(date) }, select: { prayer: true, status: true } });
-  return buildDay(date, rows);
+  const [rows, user] = await Promise.all([
+    prisma.salahRecord.findMany({ where: { userId, date: toDbDate(date) }, select: { prayer: true, status: true, place: true, manner: true } }),
+    prisma.user.findUnique({ where: { id: userId }, select: { gender: true } }),
+  ]);
+  return { ...buildDay(date, rows), gender: user?.gender ?? null };
 }
 
-function buildDay(date: string, rows: { prayer: PrayerName; status: "COMPLETED" | "MISSED" }[]) {
-  const byPrayer = new Map(rows.map((r) => [r.prayer, r.status]));
-  const prayers = PRAYERS.map((prayer) => ({ prayer, status: (byPrayer.get(prayer) ?? "PENDING") as Status }));
+function buildDay(date: string, rows: { prayer: PrayerName; status: "COMPLETED" | "MISSED"; place: Place | null; manner: Manner | null }[]) {
+  const byPrayer = new Map(rows.map((r) => [r.prayer, r]));
+  const prayers = PRAYERS.map((prayer) => {
+    const r = byPrayer.get(prayer);
+    return { prayer, status: (r?.status ?? "PENDING") as Status, place: r?.status === "COMPLETED" ? r.place : null, manner: r?.status === "COMPLETED" ? r.manner : null };
+  });
   const completed = prayers.filter((p) => p.status === "COMPLETED").length;
   const missed = prayers.filter((p) => p.status === "MISSED").length;
   return { date, prayers, completed, missed, total: PRAYERS.length, percent: pct(completed, PRAYERS.length) };
 }
 
 /** PENDING is the absence of a row, so going back to pending deletes it. The unique key makes saves idempotent. */
-export async function setStatus(userId: string, date: string, prayer: PrayerName, status: Status) {
+export async function setStatus(userId: string, date: string, prayer: PrayerName, b: z.infer<typeof setStatusBody>) {
   assertWritableDate(date);
   const day = toDbDate(date);
+  const { status } = b;
   if (status === "PENDING") {
     await prisma.salahRecord.deleteMany({ where: { userId, date: day, prayer } });
   } else {
+    // Details exist only for completed prayers of male users; otherwise they are never stored.
+    const user = await prisma.user.findUnique({ where: { id: userId }, select: { gender: true } });
+    const detailed = status === "COMPLETED" && user?.gender === "MALE";
+    const details = detailed
+      ? { ...(b.place !== undefined && { place: b.place }), ...(b.manner !== undefined && { manner: b.manner }) }
+      : { place: null, manner: null };
     await prisma.salahRecord.upsert({
       where: { userId_date_prayer: { userId, date: day, prayer } },
-      update: { status },
-      create: { userId, date: day, prayer, status },
+      update: { status, ...details },
+      create: { userId, date: day, prayer, status, ...details },
     });
   }
   return getDay(userId, date);

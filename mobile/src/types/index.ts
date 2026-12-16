@@ -1,3 +1,4 @@
+export type Gender = "MALE" | "FEMALE";
 export type ThemeMode = "SYSTEM" | "LIGHT" | "DARK";
 
 export interface User {
@@ -8,6 +9,10 @@ export interface User {
   email: string | null;
   authProvider: "PASSWORD" | "GOOGLE";
   isEmailVerified: boolean;
+  /** Private profile field; null until the user completes profile setup. */
+  gender: Gender | null;
+  /** False until a madhab was explicitly chosen. */
+  madhabSet: boolean;
   createdAt: string;
 }
 
